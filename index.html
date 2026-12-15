@@ -957,7 +957,8 @@
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
         <button type="button" id="shareBtn">📤 Compartir</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
-        <button type="button" id="eventsBtn">📁 Eventos</button>
+        <button type="button" id="quickSaveBtn">💾 Guardar</button>
+        <button type="button" id="eventsBtn">📁 Cargar</button>
         <button type="button" id="exportBtn">⬇️ Exportar</button>
         <button type="button" id="importBtn">⬆️ Importar</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden />
@@ -974,6 +975,7 @@
       <button type="button" id="themeBtn">☀️ Modo claro</button>
       <button type="button" id="settingsBtn">⚙️ Ajustes</button>
       <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
+      <button type="button" id="resetAllBtn" class="btn-danger-soft">♻️ Reset total</button>
     </div>
 
     <div class="lock-banner" id="lockBanner" role="status" aria-live="polite">
@@ -1237,6 +1239,7 @@
       const wakeBtn = document.getElementById("wakeBtn");
       const lockBtn = document.getElementById("lockBtn");
       const clearAllBtn = document.getElementById("clearAllBtn");
+      const resetAllBtn = document.getElementById("resetAllBtn");
       const lockBannerEl = document.getElementById("lockBanner");
       const unlockBannerBtn = document.getElementById("unlockBannerBtn");
       const statusBarEl = document.getElementById("statusBar");
@@ -1388,6 +1391,7 @@
           const nameInput = mk("input", "text-input");
           nameInput.type = "text";
           nameInput.placeholder = "Nombre del evento";
+          nameInput.value = state.eventName || "";
           const saveBtn = mk("button", "btn-primary", "Guardar");
           saveBtn.type = "button";
           saveRow.appendChild(nameInput);
@@ -1446,13 +1450,13 @@
               return;
             }
             const all = readEvents();
-            if (all[name] && !window.confirm(`Ya existe «${name}». ¿Sobrescribir?`)) return;
+            if (all[name] && name !== state.eventName && !window.confirm(`Ya existe «${name}». ¿Sobrescribir?`)) return;
             all[name] = { saved: Date.now(), data: JSON.parse(dataSnapshot()) };
             if (writeEvents(all)) {
               state.eventName = name;
               persistState();
               renderHeaderAndLock();
-              nameInput.value = "";
+              nameInput.value = name;
               statusBarEl.textContent = `Evento «${name}» guardado.`;
               renderList();
             }
@@ -1732,6 +1736,18 @@
         return cleanType ? `${cleanType} ${ch.id}` : `Canal ${ch.id}`;
       }
 
+      let resetAllConfirm = false;
+      let resetAllTimeoutId = null;
+      function clearResetAllConfirmation() {
+        resetAllConfirm = false;
+        resetAllBtn.classList.remove("confirm");
+        resetAllBtn.textContent = "♻️ Reset total";
+        if (resetAllTimeoutId !== null) {
+          window.clearTimeout(resetAllTimeoutId);
+          resetAllTimeoutId = null;
+        }
+      }
+
       function clearResetConfirmation() {
         confirmReset = false;
         clearAllBtn.classList.remove("confirm");
@@ -1990,6 +2006,7 @@
         decChBtn.disabled = locked || state.count <= MIN_CHANNELS;
         incChBtn.disabled = locked || state.count >= MAX_CHANNELS;
         clearAllBtn.disabled = locked;
+        resetAllBtn.disabled = locked;
         releaseAllBtn.disabled = locked;
         importBtn.disabled = locked;
         freqBtn.disabled = locked;
@@ -2670,6 +2687,16 @@
         moreBtn.textContent = toolbarEl.hidden ? "⚙️ Opciones ▾" : "⚙️ Opciones ▴";
       });
       shareBtn.addEventListener("click", handleShare);
+      document.getElementById("quickSaveBtn").addEventListener("click", () => {
+        const name = (state.eventName || "").trim();
+        if (!name) {
+          openEvents();
+          return;
+        }
+        const all = readEvents();
+        all[name] = { saved: Date.now(), data: JSON.parse(dataSnapshot()) };
+        if (writeEvents(all)) statusBarEl.textContent = `Evento «${name}» guardado.`;
+      });
       eventsBtn.addEventListener("click", openEvents);
       freqBtn.addEventListener("click", () => { if (!state.locked) openFreqTemplate(); });
       settingsBtn.addEventListener("click", openSettings);
@@ -2756,6 +2783,29 @@
         state.inears = sanitizeInears([], state.inCount);
         persistState();
         renderAll();
+      });
+
+      resetAllBtn.addEventListener("click", () => {
+        if (state.locked) return;
+        if (!resetAllConfirm) {
+          resetAllConfirm = true;
+          resetAllBtn.classList.add("confirm");
+          resetAllBtn.textContent = "¿Seguro? Pulsa otra vez";
+          resetAllTimeoutId = window.setTimeout(clearResetAllConfirmation, 3000);
+          return;
+        }
+        clearResetAllConfirmation();
+        pushUndo();
+        const d = createDefaultState();
+        state.mode = d.mode;
+        state.count = d.count;
+        state.channels = d.channels;
+        state.inCount = d.inCount;
+        state.inears = d.inears;
+        state.eventName = "";
+        persistState();
+        renderAll();
+        statusBarEl.textContent = "Reset total hecho. Puedes deshacerlo con Deshacer.";
       });
 
       // Eventos del modal de respaldo
