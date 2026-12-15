@@ -935,9 +935,9 @@
 
       <div class="controls">
         <select id="modeSelect" class="mode-select micro-only" aria-label="Modo de tipo de micro">
-          <option value="manual">Tipo: Manual</option>
-          <option value="all_diadema">Poner todos: Diadema</option>
-          <option value="all_mano">Poner todos: Mano</option>
+          <option value="all_diadema">Añadir: Diadema</option>
+          <option value="all_mano">Añadir: Mano</option>
+          <option value="all_instrumento">Añadir: Instrumento</option>
         </select>
 
         <div class="ch-stepper micro-only" role="group" aria-label="Cantidad de canales">
@@ -1050,6 +1050,12 @@
         "Habla flojo"
       ];
 
+      function modeBaseType(mode) {
+        if (mode === "all_mano") return "Mano";
+        if (mode === "all_instrumento") return "Instrumento";
+        return "Diadema";
+      }
+
       function createChannel(index, defaultMicroType) {
         return {
           id: index + 1,
@@ -1125,7 +1131,7 @@
 
       function createDefaultState() {
         return Object.assign({
-          mode: "manual",
+          mode: "all_diadema",
           count: DEFAULT_CHANNELS,
           locked: false,
           tab: "micros",
@@ -1149,9 +1155,7 @@
         {
           if (!parsed || typeof parsed !== "object") return createDefaultState();
 
-          const mode = ["manual", "all_diadema", "all_mano"].includes(parsed.mode)
-            ? parsed.mode
-            : "manual";
+          const mode = ["all_mano", "all_instrumento"].includes(parsed.mode) ? parsed.mode : "all_diadema";
 
           const count = Math.min(
             MAX_CHANNELS,
@@ -1162,7 +1166,7 @@
             ? parsed.channels
             : (Array.isArray(parsed.items) ? parsed.items : []);
 
-          const fallbackType = mode === "all_mano" ? "Mano" : "Diadema";
+          const fallbackType = modeBaseType(mode);
 
           const channels = Array.from({ length: count }, (_, idx) => {
             const src = rawList[idx] && typeof rawList[idx] === "object" ? rawList[idx] : {};
@@ -1170,8 +1174,6 @@
               ? src.microType
               : (typeof src.channelType === "string" ? src.channelType : fallbackType);
 
-            if (mode === "all_diadema") microType = "Diadema";
-            if (mode === "all_mano") microType = "Mano";
 
             return {
               id: idx + 1,
@@ -2053,10 +2055,6 @@
           typeInput.disabled = locked;
           typeInput.addEventListener("input", (e) => {
             ch.microType = e.target.value;
-            if (state.mode !== "manual") {
-              state.mode = "manual";
-              modeSelectEl.value = "manual";
-            }
             headingText.textContent = ch.microType.trim() || "Canal";
             clearTypeBtn.disabled = locked || ch.microType.trim() === "";
             persistState();
@@ -2069,10 +2067,6 @@
           clearTypeBtn.disabled = locked || ch.microType.trim() === "";
           clearTypeBtn.addEventListener("click", () => {
             ch.microType = "";
-            if (state.mode !== "manual") {
-              state.mode = "manual";
-              modeSelectEl.value = "manual";
-            }
             persistState();
             renderHeaderAndLock();
             renderCards();
@@ -2512,15 +2506,6 @@
         if (state.locked) return;
         const selectedMode = e.target.value;
         state.mode = selectedMode;
-        if (selectedMode === "all_diadema") {
-          state.channels.forEach((ch) => {
-            ch.microType = "Diadema";
-          });
-        } else if (selectedMode === "all_mano") {
-          state.channels.forEach((ch) => {
-            ch.microType = "Mano";
-          });
-        }
         persistState();
         renderAll();
       });
@@ -2553,7 +2538,16 @@
       incChBtn.addEventListener("click", () => {
         if (state.locked || state.count >= MAX_CHANNELS) return;
         const nextIndex = state.count;
-        const defaultType = state.mode === "all_mano" ? "Mano" : "Diadema";
+        const baseType = modeBaseType(state.mode);
+        const baseLc = baseType.toLowerCase();
+        let maxNum = 0;
+        state.channels.forEach((c) => {
+          const t = (c.microType || "").trim().toLowerCase();
+          if (!t.startsWith(baseLc)) return;
+          const mm = t.match(/(\d+)\s*$/);
+          maxNum = Math.max(maxNum, mm ? parseInt(mm[1], 10) : 1);
+        });
+        const defaultType = maxNum ? `${baseType} ${maxNum + 1}` : baseType;
         state.count += 1;
         state.channels.push(createChannel(nextIndex, defaultType));
         persistState();
@@ -2661,7 +2655,7 @@
         }
         clearResetConfirmation();
         pushUndo();
-        const defaultType = state.mode === "all_mano" ? "Mano" : "Diadema";
+        const defaultType = modeBaseType(state.mode);
         state.channels = Array.from({ length: state.count }, (_, idx) =>
           createChannel(idx, defaultType)
         );
