@@ -1014,8 +1014,9 @@
 
         const lines = selected
           .map((ch) => {
-            const label = getChannelHeading(ch);
-            let line = `${label}: ${ch.name.trim() || "Sin nombre"}`;
+            const type = ch.microType.trim();
+            let line = ch.name.trim() || "Sin nombre";
+            if (type) line += ` (${type})`;
             if (ch.freq.trim()) line += ` [${ch.freq.trim()} MHz]`;
             if (ch.note.trim()) line += ` — ${ch.note.trim()}`;
             if (ch.chips.length) line += ` (${ch.chips.join(", ")})`;
@@ -1024,7 +1025,7 @@
           });
 
         inSelected.forEach((ie) => {
-          let line = `In-ear ${ie.id}: ${ie.name.trim() || "Sin nombre"}`;
+          let line = `${ie.name.trim() || "Sin nombre"} (In-ear)`;
           if (ie.freq.trim()) line += ` [${ie.freq.trim()} MHz]`;
           line += ie.removed
             ? ` — QUITADO (vol. al quitar: ${ie.removedVol === null ? "?" : ie.removedVol}/10)`
