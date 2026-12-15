@@ -589,6 +589,145 @@
       opacity: 0.72;
     }
 
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .toolbar button {
+      flex-shrink: 0;
+      min-height: 40px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .toolbar button.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .compact .f-type,
+    .compact .f-note,
+    .compact .chips {
+      display: none;
+    }
+
+    .tool-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .tool-body textarea,
+    .tool-body .text-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .tool-body textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-row label {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+
+    .tool-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+    }
+
+    .event-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .event-item .event-name {
+      flex: 1;
+      min-width: 0;
+      font-weight: 700;
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-item small {
+      display: block;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --surface-2: #e6ebf3;
+      --border: #c3cddd;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+    }
+
+    [data-theme="light"] .chip.active,
+    [data-theme="light"] .ch-num {
+      color: #1e3a8a;
+    }
+
+    [data-theme="light"] .btn-lock.locked,
+    [data-theme="light"] .lock-banner,
+    [data-theme="light"] .bat-btn.low,
+    [data-theme="light"] .btn-danger-soft {
+      color: #991b1b;
+    }
+
+    [data-theme="light"] .btn-danger-soft.confirm {
+      color: #ffffff;
+    }
+
+    [data-theme="light"] .btn-wake.active,
+    [data-theme="light"] .dup-warn,
+    [data-theme="light"] .removed-info {
+      color: #92400e;
+    }
+
+    [data-theme="light"] .card-bottom {
+      border-top-color: rgba(0, 0, 0, 0.1);
+    }
+
+    [data-theme="light"] .vol-row input[type="range"]::-webkit-slider-runnable-track,
+    [data-theme="light"] .vol-row input[type="range"]::-moz-range-track {
+      background: #cbd5e1;
+    }
+
+    [data-theme="light"] .modal-backdrop {
+      background: rgba(15, 23, 42, 0.55);
+    }
+
     /* Modal de respaldo para copiar */
     .modal-backdrop {
       position: fixed;
@@ -670,14 +809,26 @@
         </div>
 
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
+        <button type="button" id="shareBtn">📤 Compartir</button>
+        <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
         <button type="button" id="wakeBtn" class="btn-wake">🌙 Pantalla libre</button>
         <button type="button" id="lockBtn" class="btn-lock">🔓 Desbloqueado</button>
-        <button type="button" id="exportBtn">⬇️ Exportar</button>
-        <button type="button" id="importBtn">⬆️ Importar</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden />
-        <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
       </div>
     </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Herramientas">
+      <button type="button" id="eventsBtn">📁 Eventos</button>
+      <button type="button" id="freqBtn">📡 Frecuencias</button>
+      <button type="button" id="viewBtn">🔍 Vista compacta</button>
+      <button type="button" id="sortBtn">⬆️ Ocupados primero</button>
+      <button type="button" id="releaseAllBtn">🧹 Liberar todos</button>
+      <button type="button" id="exportBtn">⬇️ Exportar</button>
+      <button type="button" id="importBtn">⬆️ Importar</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden />
+      <button type="button" id="themeBtn">☀️ Modo claro</button>
+      <button type="button" id="settingsBtn">⚙️ Ajustes</button>
+      <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
+    </div>
 
     <div class="lock-banner" id="lockBanner" role="status" aria-live="polite">
       <span>🔒 Candado activado: edición y controles bloqueados para evitar toques accidentales.</span>
@@ -716,6 +867,16 @@
       <div class="modal-actions">
         <button type="button" id="selectFallbackBtn" class="btn-primary">Seleccionar todo</button>
         <button type="button" id="closeFallbackBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="toolModal" role="dialog" aria-modal="true" aria-labelledby="toolTitle">
+    <div class="modal">
+      <h2 id="toolTitle"></h2>
+      <div id="toolBody" class="tool-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="toolClose">Cerrar</button>
       </div>
     </div>
   </div>
@@ -796,23 +957,55 @@
         });
       }
 
-      function createDefaultState() {
+      function defaultPrefs() {
         return {
+          view: { compact: false, sortBusy: false },
+          theme: "dark",
+          haptics: true,
+          summaryOpts: { type: true, freq: true, note: true, chips: true, bat: true }
+        };
+      }
+
+      function normalizePrefs(parsed) {
+        const d = defaultPrefs();
+        const v = parsed && typeof parsed.view === "object" && parsed.view ? parsed.view : {};
+        const s = parsed && typeof parsed.summaryOpts === "object" && parsed.summaryOpts ? parsed.summaryOpts : {};
+        const summaryOpts = {};
+        Object.keys(d.summaryOpts).forEach((k) => {
+          summaryOpts[k] = typeof s[k] === "boolean" ? s[k] : d.summaryOpts[k];
+        });
+        return {
+          view: { compact: Boolean(v.compact), sortBusy: Boolean(v.sortBusy) },
+          theme: parsed && parsed.theme === "light" ? "light" : "dark",
+          haptics: parsed && typeof parsed.haptics === "boolean" ? parsed.haptics : true,
+          summaryOpts
+        };
+      }
+
+      function createDefaultState() {
+        return Object.assign({
           mode: "manual",
           count: DEFAULT_CHANNELS,
           locked: false,
+          tab: "micros",
           channels: Array.from({ length: DEFAULT_CHANNELS }, (_, idx) => createChannel(idx, "Diadema")),
           inCount: DEFAULT_INEARS,
           inears: sanitizeInears([], DEFAULT_INEARS)
-        };
+        }, defaultPrefs());
       }
 
       function loadState() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
           if (!raw) return createDefaultState();
+          return normalizeState(JSON.parse(raw));
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
 
-          const parsed = JSON.parse(raw);
+      function normalizeState(parsed) {
+        {
           if (!parsed || typeof parsed !== "object") return createDefaultState();
 
           const mode = ["manual", "all_diadema", "all_mano"].includes(parsed.mode)
@@ -860,17 +1053,15 @@
             ? Math.min(MAX_INEARS, Math.max(0, inRaw))
             : DEFAULT_INEARS;
 
-          return {
+          return Object.assign({
             mode,
             count,
             locked: Boolean(parsed.locked),
             channels,
-          inCount,
-          tab: parsed.tab === "inears" ? "inears" : "micros",
-          inears: sanitizeInears(parsed.inears, inCount)
-          };
-        } catch (err) {
-          return createDefaultState();
+            inCount,
+            tab: parsed.tab === "inears" ? "inears" : "micros",
+            inears: sanitizeInears(parsed.inears, inCount)
+          }, normalizePrefs(parsed));
         }
       }
 
@@ -912,6 +1103,302 @@
         } catch (err) {
           statusBarEl.textContent = "Aviso: no se ha podido guardar en localStorage.";
         }
+      }
+
+      const EVENTS_KEY = "control_rf_events_v1";
+      const undoStack = [];
+      const undoBtn = document.getElementById("undoBtn");
+      const shareBtn = document.getElementById("shareBtn");
+      const eventsBtn = document.getElementById("eventsBtn");
+      const freqBtn = document.getElementById("freqBtn");
+      const viewBtn = document.getElementById("viewBtn");
+      const sortBtn = document.getElementById("sortBtn");
+      const releaseAllBtn = document.getElementById("releaseAllBtn");
+      const importBtn = document.getElementById("importBtn");
+      const themeBtn = document.getElementById("themeBtn");
+      const settingsBtn = document.getElementById("settingsBtn");
+      const toolModalEl = document.getElementById("toolModal");
+      const toolTitleEl = document.getElementById("toolTitle");
+      const toolBodyEl = document.getElementById("toolBody");
+
+      function mk(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      // Deshacer
+      function dataSnapshot() {
+        return JSON.stringify({
+          mode: state.mode,
+          count: state.count,
+          channels: state.channels,
+          inCount: state.inCount,
+          inears: state.inears
+        });
+      }
+
+      function applyData(data) {
+        const n = normalizeState(Object.assign({}, state, data));
+        state.mode = n.mode;
+        state.count = n.count;
+        state.channels = n.channels;
+        state.inCount = n.inCount;
+        state.inears = n.inears;
+      }
+
+      function updateUndoUI() {
+        undoBtn.disabled = state.locked || undoStack.length === 0;
+      }
+
+      function pushUndo() {
+        undoStack.push(dataSnapshot());
+        if (undoStack.length > 10) undoStack.shift();
+        updateUndoUI();
+      }
+
+      function undo() {
+        if (state.locked || undoStack.length === 0) return;
+        applyData(JSON.parse(undoStack.pop()));
+        persistState();
+        renderAll();
+        statusBarEl.textContent = "Acción deshecha.";
+      }
+
+      function orderIndices(list, hasData) {
+        const idx = list.map((_, i) => i);
+        if (state.view.sortBusy) {
+          idx.sort((a, b) => (hasData(list[b]) ? 1 : 0) - (hasData(list[a]) ? 1 : 0) || a - b);
+        }
+        return idx;
+      }
+
+      function applyTheme() {
+        document.documentElement.dataset.theme = state.theme;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", state.theme === "light" ? "#eef2f7" : "#090b10");
+        themeBtn.textContent = state.theme === "light" ? "🌙 Modo oscuro" : "☀️ Modo claro";
+      }
+
+      function applyView() {
+        gridEl.classList.toggle("compact", state.view.compact);
+        inearGridEl.classList.toggle("compact", state.view.compact);
+        viewBtn.classList.toggle("on", state.view.compact);
+        sortBtn.classList.toggle("on", state.view.sortBusy);
+      }
+
+      // Ventana de herramientas
+      function openTool(title, build) {
+        toolTitleEl.textContent = title;
+        toolBodyEl.innerHTML = "";
+        build(toolBodyEl);
+        toolModalEl.classList.add("show");
+      }
+
+      function closeTool() {
+        toolModalEl.classList.remove("show");
+      }
+
+      function checkRow(labelText, checked, onChange) {
+        const row = mk("div", "tool-row");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checked;
+        cb.id = "chk-" + Math.random().toString(36).slice(2, 8);
+        cb.addEventListener("change", () => onChange(cb.checked));
+        const lb = mk("label", "", labelText);
+        lb.htmlFor = cb.id;
+        row.appendChild(cb);
+        row.appendChild(lb);
+        return row;
+      }
+
+      // Eventos guardados
+      function readEvents() {
+        try {
+          const o = JSON.parse(window.localStorage.getItem(EVENTS_KEY) || "{}");
+          return o && typeof o === "object" ? o : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function writeEvents(o) {
+        try {
+          window.localStorage.setItem(EVENTS_KEY, JSON.stringify(o));
+          return true;
+        } catch (err) {
+          statusBarEl.textContent = "No se ha podido guardar el evento.";
+          return false;
+        }
+      }
+
+      function openEvents() {
+        openTool("📁 Eventos guardados", (body) => {
+          const saveRow = mk("div", "tool-row");
+          const nameInput = mk("input", "text-input");
+          nameInput.type = "text";
+          nameInput.placeholder = "Nombre del evento";
+          const saveBtn = mk("button", "btn-primary", "Guardar");
+          saveBtn.type = "button";
+          saveRow.appendChild(nameInput);
+          saveRow.appendChild(saveBtn);
+          body.appendChild(saveRow);
+
+          const list = mk("div", "tool-body");
+          body.appendChild(list);
+
+          function renderList() {
+            list.innerHTML = "";
+            const events = readEvents();
+            const names = Object.keys(events).sort((a, b) => (events[b].saved || 0) - (events[a].saved || 0));
+            if (names.length === 0) {
+              list.appendChild(mk("p", "", "No hay eventos guardados."));
+              return;
+            }
+            names.forEach((name) => {
+              const item = mk("div", "event-item");
+              const label = mk("div", "event-name", name);
+              const small = mk("small", "", new Date(events[name].saved || 0).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }));
+              label.appendChild(small);
+              const loadBtn = mk("button", "mini-btn", "Cargar");
+              loadBtn.type = "button";
+              loadBtn.disabled = state.locked;
+              loadBtn.addEventListener("click", () => {
+                pushUndo();
+                applyData(events[name].data || {});
+                persistState();
+                renderAll();
+                closeTool();
+                statusBarEl.textContent = `Evento «${name}» cargado.`;
+              });
+              const delBtn = mk("button", "mini-btn btn-danger-soft", "🗑");
+              delBtn.type = "button";
+              delBtn.setAttribute("aria-label", "Borrar evento");
+              delBtn.addEventListener("click", () => {
+                if (!window.confirm(`¿Borrar el evento «${name}»?`)) return;
+                const all = readEvents();
+                delete all[name];
+                writeEvents(all);
+                renderList();
+              });
+              item.appendChild(label);
+              item.appendChild(loadBtn);
+              item.appendChild(delBtn);
+              list.appendChild(item);
+            });
+          }
+
+          saveBtn.addEventListener("click", () => {
+            const name = nameInput.value.trim();
+            if (!name) {
+              nameInput.focus();
+              return;
+            }
+            const all = readEvents();
+            if (all[name] && !window.confirm(`Ya existe «${name}». ¿Sobrescribir?`)) return;
+            all[name] = { saved: Date.now(), data: JSON.parse(dataSnapshot()) };
+            if (writeEvents(all)) {
+              nameInput.value = "";
+              statusBarEl.textContent = `Evento «${name}» guardado.`;
+              renderList();
+            }
+          });
+
+          renderList();
+        });
+      }
+
+      // Pegar lista de frecuencias
+      function openFreqTemplate() {
+        openTool("📡 Pegar frecuencias", (body) => {
+          body.appendChild(mk("p", "", "Pega la lista (separada por saltos de línea, espacios o «;»). Se reparten en orden desde el canal 1."));
+          const ta = document.createElement("textarea");
+          ta.placeholder = "614.250\n615.100\n616.375";
+          body.appendChild(ta);
+
+          const target = mk("select", "mode-select");
+          [["micros", "Aplicar a: Micros"], ["inears", "Aplicar a: In-ears"]].forEach(([v, t]) => {
+            const o = mk("option", "", t);
+            o.value = v;
+            target.appendChild(o);
+          });
+          target.value = state.tab === "inears" ? "inears" : "micros";
+          body.appendChild(target);
+
+          let onlyEmpty = true;
+          body.appendChild(checkRow("Solo canales sin frecuencia", true, (v) => { onlyEmpty = v; }));
+
+          const msg = mk("p", "", "");
+          body.appendChild(msg);
+
+          const apply = mk("button", "btn-primary", "Aplicar");
+          apply.type = "button";
+          apply.disabled = state.locked;
+          apply.addEventListener("click", () => {
+            const tokens = ta.value
+              .split(/[\s;]+/)
+              .map((t) => t.trim().replace(",", "."))
+              .filter((t) => /^\d+(\.\d+)?$/.test(t));
+            if (tokens.length === 0) {
+              msg.textContent = "No se ha encontrado ninguna frecuencia válida.";
+              return;
+            }
+            const all = target.value === "inears" ? state.inears : state.channels;
+            const slots = onlyEmpty ? all.filter((x) => !x.freq.trim()) : all;
+            const n = Math.min(tokens.length, slots.length);
+            if (n === 0) {
+              msg.textContent = "No hay canales libres donde colocarlas.";
+              return;
+            }
+            pushUndo();
+            for (let i = 0; i < n; i += 1) slots[i].freq = tokens[i];
+            persistState();
+            renderAll();
+            closeTool();
+            statusBarEl.textContent = `${n} frecuencias asignadas` + (tokens.length > n ? ` (${tokens.length - n} sin hueco).` : ".");
+          });
+          body.appendChild(apply);
+        });
+      }
+
+      // Ajustes
+      function openSettings() {
+        openTool("⚙️ Ajustes", (body) => {
+          body.appendChild(mk("p", "", "Qué incluir en el resumen:"));
+          [
+            ["type", "Tipo de micro (Diadema, Mano…)"],
+            ["freq", "Frecuencia"],
+            ["note", "Nota"],
+            ["chips", "Etiquetas rápidas (Gafas, Pelo largo…)"],
+            ["bat", "Aviso de pila baja"]
+          ].forEach(([key, text]) => {
+            body.appendChild(checkRow(text, state.summaryOpts[key], (v) => {
+              state.summaryOpts[key] = v;
+              persistState();
+            }));
+          });
+          body.appendChild(mk("p", "", "General:"));
+          body.appendChild(checkRow("Vibración al pulsar botones", state.haptics, (v) => {
+            state.haptics = v;
+            persistState();
+          }));
+        });
+      }
+
+      // Compartir
+      async function handleShare() {
+        const text = buildSummary();
+        if (navigator.share) {
+          try {
+            await navigator.share({ text });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
       }
 
       function channelHasData(ch) {
@@ -1012,15 +1499,16 @@
           return "Sin canales con datos.";
         }
 
+        const o = state.summaryOpts;
         const lines = selected
           .map((ch) => {
             const type = ch.microType.trim();
             let line = ch.name.trim() || "Sin nombre";
-            if (type) line += ` (${type})`;
-            if (ch.freq.trim()) line += ` [${ch.freq.trim()} MHz]`;
-            if (ch.note.trim()) line += ` — ${ch.note.trim()}`;
-            if (ch.chips.length) line += ` (${ch.chips.join(", ")})`;
-            if (ch.lowBat) line += " ⚠ Cambiar pila";
+            if (o.type && type) line += ` (${type})`;
+            if (o.freq && ch.freq.trim()) line += ` [${ch.freq.trim()} MHz]`;
+            if (o.note && ch.note.trim()) line += ` — ${ch.note.trim()}`;
+            if (o.chips && ch.chips.length) line += ` (${ch.chips.join(", ")})`;
+            if (o.bat && ch.lowBat) line += " ⚠ Cambiar pila";
             return line;
           });
 
@@ -1030,12 +1518,12 @@
 
         inSelected.forEach((ie) => {
           let line = `${ie.name.trim() || "Sin nombre"} (In-ear)`;
-          if (ie.freq.trim()) line += ` [${ie.freq.trim()} MHz]`;
+          if (o.freq && ie.freq.trim()) line += ` [${ie.freq.trim()} MHz]`;
           line += ie.removed
             ? ` — QUITADO (${ie.removedVol === null ? "?" : ie.removedVol})`
             : ` — ${ie.volume}`;
-          if (ie.note.trim()) line += ` — ${ie.note.trim()}`;
-          if (ie.lowBat) line += " ⚠ Cambiar pila";
+          if (o.note && ie.note.trim()) line += ` — ${ie.note.trim()}`;
+          if (o.bat && ie.lowBat) line += " ⚠ Cambiar pila";
           lines.push(line);
         });
 
@@ -1049,21 +1537,30 @@
       }
 
       function refreshDuplicates() {
-        const counts = {};
-        state.channels.forEach((ch) => {
-          const k = normFreq(ch.freq);
-          if (k) counts[k] = (counts[k] || 0) + 1;
-        });
-        let dups = 0;
-        gridEl.querySelectorAll(".card").forEach((card) => {
-          const ch = state.channels[Number(card.dataset.idx)];
-          const k = ch ? normFreq(ch.freq) : "";
-          const isDup = Boolean(k) && counts[k] > 1;
-          card.classList.toggle("dup", isDup);
-          if (isDup) dups += 1;
-        });
-        if (dups > 0) {
-          statusBarEl.textContent = `⚠ ${dups} canales comparten frecuencia. Revisa interferencias.`;
+        function mark(container, list) {
+          const counts = {};
+          list.forEach((item) => {
+            const k = normFreq(item.freq);
+            if (k) counts[k] = (counts[k] || 0) + 1;
+          });
+          let dups = 0;
+          container.querySelectorAll(".card").forEach((card) => {
+            const item = list[Number(card.dataset.idx)];
+            const k = item ? normFreq(item.freq) : "";
+            const isDup = Boolean(k) && counts[k] > 1;
+            card.classList.toggle("dup", isDup);
+            if (isDup) dups += 1;
+          });
+          return dups;
+        }
+
+        const micDups = mark(gridEl, state.channels);
+        const inDups = mark(inearGridEl, state.inears);
+        const parts = [];
+        if (micDups > 0) parts.push(`${micDups} micros`);
+        if (inDups > 0) parts.push(`${inDups} in-ears`);
+        if (parts.length > 0) {
+          statusBarEl.textContent = `⚠ Frecuencias repetidas: ${parts.join(" y ")}. Revisa interferencias.`;
         } else if (statusBarEl.textContent.startsWith("⚠ ")) {
           statusBarEl.textContent = "";
         }
@@ -1089,8 +1586,8 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (!parsed || typeof parsed !== "object") throw new Error("formato");
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-            const next = loadState();
+            const next = normalizeState(parsed);
+            pushUndo();
             next.locked = false;
             state = next;
             persistState();
@@ -1182,13 +1679,17 @@
         decChBtn.disabled = locked || state.count <= MIN_CHANNELS;
         incChBtn.disabled = locked || state.count >= MAX_CHANNELS;
         clearAllBtn.disabled = locked;
-      }
+        releaseAllBtn.disabled = locked;
+        importBtn.disabled = locked;
+        freqBtn.disabled = locked;
+        updateUndoUI();
 
       function renderCards() {
         const locked = state.locked;
         const fragment = document.createDocumentFragment();
 
-        state.channels.forEach((ch, chIdx) => {
+        orderIndices(state.channels, channelHasData).forEach((chIdx) => {
+          const ch = state.channels[chIdx];
           const ribbon = RIBBON_COLORS[ch.colorIndex] || RIBBON_COLORS[0];
           const card = document.createElement("article");
           card.dataset.idx = String(chIdx);
@@ -1235,7 +1736,7 @@
 
           // Campo manual de tipo de micro + botón Borrar
           const typeGroup = document.createElement("div");
-          typeGroup.className = "field-group";
+          typeGroup.className = "field-group f-type";
 
           const typeLabel = document.createElement("label");
           typeLabel.className = "field-label";
@@ -1370,7 +1871,7 @@
 
           // Campo Nota
           const noteGroup = document.createElement("div");
-          noteGroup.className = "field-group";
+          noteGroup.className = "field-group f-note";
 
           const noteLabel = document.createElement("label");
           noteLabel.className = "field-label";
@@ -1444,6 +1945,7 @@
           releaseBtn.disabled = locked;
           releaseBtn.addEventListener("click", () => {
             // Mantiene frecuencia (freq), tipo de micro (microType) y color de cinta (colorIndex)
+            pushUndo();
             ch.name = "";
             ch.note = "";
             ch.chips = [];
@@ -1469,8 +1971,10 @@
         const locked = state.locked;
         const fragment = document.createDocumentFragment();
 
-        state.inears.forEach((ie) => {
+        orderIndices(state.inears, inearHasData).forEach((inIdx) => {
+          const ie = state.inears[inIdx];
           const card = document.createElement("article");
+          card.dataset.idx = String(inIdx);
           card.className = "card" + (inearHasData(ie) ? " has-data" : "") + (ie.removed ? " removed" : "");
 
           const top = document.createElement("div");
@@ -1490,7 +1994,7 @@
 
           function addField(labelText, id, input, extra) {
             const group = document.createElement("div");
-            group.className = "field-group";
+            group.className = "field-group" + (id.indexOf("-note-") >= 0 ? " f-note" : "");
             const label = document.createElement("label");
             label.className = "field-label";
             label.textContent = labelText;
@@ -1527,7 +2031,7 @@
 
           addField("Nombre", `in-name-${ie.id}`, textInput(ie.name, "Nombre del ponente", (v) => { ie.name = v; }));
 
-          const freqInput = textInput(ie.freq, "Ej. 584.100", (v) => { ie.freq = v; });
+          const freqInput = textInput(ie.freq, "Ej. 584.100", (v) => { ie.freq = v; refreshDuplicates(); });
           freqInput.inputMode = "decimal";
           const unit = document.createElement("span");
           unit.className = "unit-label";
@@ -1630,6 +2134,7 @@
           releaseBtn.textContent = "Liberar";
           releaseBtn.disabled = locked;
           releaseBtn.addEventListener("click", () => {
+            pushUndo();
             ie.name = "";
             ie.note = "";
             ie.lowBat = false;
@@ -1650,6 +2155,7 @@
 
         inearGridEl.innerHTML = "";
         inearGridEl.appendChild(fragment);
+        refreshDuplicates();
       }
 
       function applyTab() {
@@ -1677,6 +2183,8 @@
         renderCards();
         renderInears();
         applyTab();
+        applyTheme();
+        applyView();
         updateWakeButtonUI();
       }
 
@@ -1684,6 +2192,7 @@
         if (state.locked || state.inCount <= 0) return;
         const last = state.inears[state.inears.length - 1];
         if (inearHasData(last) && !window.confirm(`El in-ear ${last.id} tiene datos. ¿Quitarlo?`)) return;
+        pushUndo();
         state.inCount -= 1;
         state.inears = state.inears.slice(0, state.inCount);
         persistState();
@@ -1734,6 +2243,7 @@
           decConfirmTimeoutId = null;
           decChBtn.textContent = "−";
         }
+        pushUndo();
         state.count -= 1;
         state.channels = state.channels.slice(0, state.count);
         persistState();
@@ -1765,6 +2275,59 @@
       });
 
       copyBtn.addEventListener("click", handleCopySummary);
+
+      undoBtn.addEventListener("click", undo);
+      shareBtn.addEventListener("click", handleShare);
+      eventsBtn.addEventListener("click", openEvents);
+      freqBtn.addEventListener("click", () => { if (!state.locked) openFreqTemplate(); });
+      settingsBtn.addEventListener("click", openSettings);
+      document.getElementById("toolClose").addEventListener("click", closeTool);
+      toolModalEl.addEventListener("click", (e) => { if (e.target === toolModalEl) closeTool(); });
+
+      viewBtn.addEventListener("click", () => {
+        state.view.compact = !state.view.compact;
+        persistState();
+        applyView();
+      });
+      sortBtn.addEventListener("click", () => {
+        state.view.sortBusy = !state.view.sortBusy;
+        persistState();
+        applyView();
+        renderCards();
+        renderInears();
+      });
+      themeBtn.addEventListener("click", () => {
+        state.theme = state.theme === "light" ? "dark" : "light";
+        persistState();
+        applyTheme();
+      });
+      releaseAllBtn.addEventListener("click", () => {
+        if (state.locked) return;
+        pushUndo();
+        if (state.tab === "inears") {
+          state.inears.forEach((ie) => {
+            ie.name = "";
+            ie.note = "";
+            ie.lowBat = false;
+            ie.removed = false;
+            ie.removedVol = null;
+          });
+        } else {
+          state.channels.forEach((ch) => {
+            ch.name = "";
+            ch.note = "";
+            ch.chips = [];
+            ch.lowBat = false;
+          });
+        }
+        persistState();
+        renderAll();
+      });
+      document.addEventListener("click", (e) => {
+        if (state.haptics && navigator.vibrate && e.target.closest && e.target.closest("button")) {
+          navigator.vibrate(15);
+        }
+      });
 
       wakeBtn.addEventListener("click", () => {
         if (wakeLockSentinel && !wakeLockSentinel.released) {
@@ -1800,6 +2363,7 @@
           return;
         }
         clearResetConfirmation();
+        pushUndo();
         const defaultType = state.mode === "all_mano" ? "Mano" : "Diadema";
         state.channels = Array.from({ length: state.count }, (_, idx) =>
           createChannel(idx, defaultType)
