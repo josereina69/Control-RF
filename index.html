@@ -1342,6 +1342,64 @@
           const ta = document.createElement("textarea");
           ta.placeholder = "614.250\n615.100\n616.375";
           ta.value = readFreqList().join("\n");
+
+          const BANDS = [
+            ["Sennheiser", [["A1", 470, 516], ["A", 516, 558], ["AS", 520, 558], ["G", 566, 608], ["GB", 606, 648], ["B", 626, 668], ["Q1-6", 470.2, 526], ["R1-6", 520, 576], ["R4-9", 552, 607.8], ["S1-7", 606.2, 662]]],
+            ["Shure", [["G58 (SLX-D)", 470, 514], ["H55 (SLX-D)", 514, 558], ["J52 (SLX-D)", 558, 602], ["G50/G51", 470, 534], ["H50/H51", 534, 598], ["J50A", 572, 608], ["J50", 572, 636], ["K51", 606, 670], ["L50", 632, 696]]]
+          ];
+          body.appendChild(mk("p", "", "Elige el rango de tu equipo y genera frecuencias separadas:"));
+          const bandSel = mk("select", "mode-select");
+          BANDS.forEach(([brand, list]) => {
+            const g = document.createElement("optgroup");
+            g.label = brand;
+            list.forEach(([code, lo, hi]) => {
+              const o = mk("option", "", `${code} · ${lo}–${hi} MHz`);
+              o.value = `${lo}|${hi}`;
+              g.appendChild(o);
+            });
+            bandSel.appendChild(g);
+          });
+          body.appendChild(bandSel);
+          const genRow = mk("div", "tool-row");
+          const cntIn = mk("input", "text-input");
+          cntIn.type = "number";
+          cntIn.min = "1";
+          cntIn.max = "60";
+          cntIn.value = "8";
+          cntIn.setAttribute("aria-label", "Cantidad");
+          const stepIn = mk("input", "text-input");
+          stepIn.type = "number";
+          stepIn.min = "0.025";
+          stepIn.step = "0.025";
+          stepIn.value = "0.4";
+          stepIn.setAttribute("aria-label", "Separación MHz");
+          const genBtn = mk("button", "", "➕ Generar");
+          genBtn.type = "button";
+          genRow.appendChild(cntIn);
+          genRow.appendChild(mk("span", "unit-label", "frec. cada"));
+          genRow.appendChild(stepIn);
+          genRow.appendChild(mk("span", "unit-label", "MHz"));
+          genRow.appendChild(genBtn);
+          body.appendChild(genRow);
+          body.appendChild(mk("p", "", "Son frecuencias repartidas por el rango, no un plan libre de intermodulación: confírmalo con Wireless Workbench / WSM y con la etiqueta de tu equipo."));
+          genBtn.addEventListener("click", () => {
+            const [lo, hi] = bandSel.value.split("|").map(Number);
+            const n = Math.max(1, Math.min(60, Number.parseInt(cntIn.value, 10) || 8));
+            const step = Math.max(0.025, Number.parseFloat(stepIn.value) || 0.4);
+            const out = parseFreqTokens(ta.value);
+            let f = Math.ceil((lo + 0.5) / 0.025) * 0.025;
+            let added = 0;
+            while (added < n && f <= hi - 0.5) {
+              const s = f.toFixed(3);
+              if (out.indexOf(s) < 0) {
+                out.push(s);
+                added += 1;
+              }
+              f = Math.round((f + step) / 0.025) * 0.025;
+            }
+            ta.value = out.join("\n");
+            msg.textContent = `${added} frecuencias añadidas. Pulsa «Guardar lista».`;
+          });
           body.appendChild(ta);
 
           const saveList = mk("button", "", "💾 Guardar lista");
