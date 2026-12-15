@@ -1024,6 +1024,10 @@
             return line;
           });
 
+        if (lines.length > 0 && inSelected.length > 0) {
+          lines.push("", "____________________", "");
+        }
+
         inSelected.forEach((ie) => {
           let line = `${ie.name.trim() || "Sin nombre"} (In-ear)`;
           if (ie.freq.trim()) line += ` [${ie.freq.trim()} MHz]`;
