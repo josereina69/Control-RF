@@ -923,6 +923,9 @@
     .ribbon-dot { box-shadow: 0 0 6px currentColor; }
     .toolbar { border-radius: 8px; }
     .controls button, .toolbar button, select.mode-select, .ch-stepper { border-radius: 6px; }
+    .photo-wrap{flex:0 0 auto;display:inline-flex}
+    .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
+    .photo-btn:disabled{opacity:.6}
   </style>
 </head>
 <body>
@@ -1065,6 +1068,7 @@
           note: "",
           colorIndex: index % RIBBON_COLORS.length,
           chips: [],
+          photo: "",
           lowBat: false
         };
       }
@@ -1078,6 +1082,7 @@
           removed: false,
           removedVol: null,
           note: "",
+          photo: "",
           lowBat: false
         };
       }
@@ -1097,6 +1102,7 @@
             removed: Boolean(src.removed),
             removedVol: Number.isFinite(rv) ? Math.min(10, Math.max(1, rv)) : null,
             note: typeof src.note === "string" ? src.note : "",
+            photo: typeof src.photo === "string" && src.photo.startsWith("data:image/") ? src.photo : "",
             lowBat: Boolean(src.lowBat)
           };
         });
@@ -1187,6 +1193,7 @@
               chips: Array.isArray(src.chips)
                 ? src.chips.filter((chip) => QUICK_CHIPS.includes(chip))
                 : [],
+              photo: typeof src.photo === "string" && src.photo.startsWith("data:image/") ? src.photo : "",
               lowBat: Boolean(src.lowBat)
             };
           });
@@ -1985,6 +1992,70 @@
         updateUndoUI();
       }
 
+      function makePhotoBtn(item, locked) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "photo-btn";
+        btn.disabled = locked;
+        const paint = () => {
+          btn.textContent = item.photo ? "" : "📷";
+          btn.style.backgroundImage = item.photo ? `url(${item.photo})` : "";
+          btn.title = item.photo ? "Cambiar foto (mantén pulsado para quitar)" : "Añadir foto";
+        };
+        paint();
+        const file = document.createElement("input");
+        file.type = "file";
+        file.accept = "image/*";
+        file.hidden = true;
+        file.addEventListener("change", () => {
+          const f = file.files && file.files[0];
+          file.value = "";
+          if (!f) return;
+          const img = new Image();
+          const url = URL.createObjectURL(f);
+          img.onload = () => {
+            const S = 160;
+            const side = Math.min(img.width, img.height);
+            const cv = document.createElement("canvas");
+            cv.width = S;
+            cv.height = S;
+            cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+            URL.revokeObjectURL(url);
+            item.photo = cv.toDataURL("image/jpeg", 0.75);
+            persistState();
+            paint();
+          };
+          img.onerror = () => URL.revokeObjectURL(url);
+          img.src = url;
+        });
+        let timer = null;
+        let longPressed = false;
+        btn.addEventListener("pointerdown", () => {
+          longPressed = false;
+          if (!item.photo) return;
+          timer = setTimeout(() => {
+            longPressed = true;
+            if (confirm("¿Quitar la foto?")) {
+              item.photo = "";
+              persistState();
+              paint();
+            }
+          }, 700);
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+          btn.addEventListener(ev, () => clearTimeout(timer))
+        );
+        btn.addEventListener("click", () => {
+          if (longPressed) return;
+          file.click();
+        });
+        const wrap = document.createElement("span");
+        wrap.className = "photo-wrap";
+        wrap.appendChild(btn);
+        wrap.appendChild(file);
+        return wrap;
+      }
+
       function renderCards() {
         const locked = state.locked;
         const fragment = document.createDocumentFragment();
@@ -2102,7 +2173,11 @@
           });
 
           nameGroup.appendChild(nameLabel);
-          nameGroup.appendChild(nameInput);
+          const nameRow = document.createElement("div");
+          nameRow.className = "input-row";
+          nameRow.appendChild(nameInput);
+          nameRow.appendChild(makePhotoBtn(ch, locked));
+          nameGroup.appendChild(nameRow);
           card.appendChild(nameGroup);
 
           // Campo Frecuencia en MHz + botón Borrar independiente
@@ -2322,7 +2397,7 @@
             return input;
           }
 
-          addField("Nombre", `in-name-${ie.id}`, textInput(ie.name, "Nombre del ponente", (v) => { ie.name = v; }));
+          addField("Nombre", `in-name-${ie.id}`, textInput(ie.name, "Nombre del ponente", (v) => { ie.name = v; }), [makePhotoBtn(ie, locked)]);
 
           const freqInput = textInput(ie.freq, "Ej. 584.100", (v) => { ie.freq = v; refreshDuplicates(); });
           freqInput.inputMode = "decimal";
