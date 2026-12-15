@@ -598,6 +598,8 @@
       -webkit-overflow-scrolling: touch;
     }
 
+    .toolbar[hidden] { display: none; }
+
     .toolbar button {
       flex-shrink: 0;
       min-height: 40px;
@@ -813,10 +815,11 @@
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
         <button type="button" id="wakeBtn" class="btn-wake">🌙 Pantalla libre</button>
         <button type="button" id="lockBtn" class="btn-lock">🔓 Desbloqueado</button>
+        <button type="button" id="moreBtn" aria-expanded="false">⚙️ Opciones ▾</button>
       </div>
     </header>
 
-    <div class="toolbar" role="toolbar" aria-label="Herramientas">
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
       <button type="button" id="eventsBtn">📁 Eventos</button>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
       <button type="button" id="viewBtn">🔍 Vista compacta</button>
@@ -1683,6 +1686,7 @@
         importBtn.disabled = locked;
         freqBtn.disabled = locked;
         updateUndoUI();
+      }
 
       function renderCards() {
         const locked = state.locked;
@@ -2277,6 +2281,13 @@
       copyBtn.addEventListener("click", handleCopySummary);
 
       undoBtn.addEventListener("click", undo);
+      const moreBtn = document.getElementById("moreBtn");
+      const toolbarEl = document.getElementById("toolbar");
+      moreBtn.addEventListener("click", () => {
+        toolbarEl.hidden = !toolbarEl.hidden;
+        moreBtn.setAttribute("aria-expanded", String(!toolbarEl.hidden));
+        moreBtn.textContent = toolbarEl.hidden ? "⚙️ Opciones ▾" : "⚙️ Opciones ▴";
+      });
       shareBtn.addEventListener("click", handleShare);
       eventsBtn.addEventListener("click", openEvents);
       freqBtn.addEventListener("click", () => { if (!state.locked) openFreqTemplate(); });
