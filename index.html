@@ -600,6 +600,28 @@
 
     .toolbar[hidden] { display: none; }
 
+    .freq-pop {
+      position: fixed;
+      z-index: 60;
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--accent, #3b82f6);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      padding: 4px;
+    }
+    .freq-pop[hidden] { display: none; }
+    .freq-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      min-height: 40px;
+      margin: 0 0 2px;
+    }
+    .freq-opt.used { opacity: 0.55; }
+    .freq-empty { padding: 10px; font-size: 0.8rem; opacity: 0.75; }
+
     .toolbar button {
       flex-shrink: 0;
       min-height: 40px;
@@ -813,6 +835,7 @@
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
         <button type="button" id="shareBtn">📤 Compartir</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
+        <button type="button" id="eventsBtn">📁 Eventos</button>
         <button type="button" id="wakeBtn" class="btn-wake">🌙 Pantalla libre</button>
         <button type="button" id="lockBtn" class="btn-lock">🔓 Desbloqueado</button>
         <button type="button" id="moreBtn" aria-expanded="false">⚙️ Opciones ▾</button>
@@ -820,7 +843,6 @@
     </header>
 
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
-      <button type="button" id="eventsBtn">📁 Eventos</button>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
       <button type="button" id="viewBtn">🔍 Vista compacta</button>
       <button type="button" id="sortBtn">⬆️ Ocupados primero</button>
@@ -1315,11 +1337,24 @@
 
       // Pegar lista de frecuencias
       function openFreqTemplate() {
-        openTool("📡 Pegar frecuencias", (body) => {
-          body.appendChild(mk("p", "", "Pega la lista (separada por saltos de línea, espacios o «;»). Se reparten en orden desde el canal 1."));
+        openTool("📡 Lista de frecuencias", (body) => {
+          body.appendChild(mk("p", "", "Tu lista guardada (una por línea). Aparece como desplegable al tocar el campo de frecuencia de cada micro o in-ear."));
           const ta = document.createElement("textarea");
           ta.placeholder = "614.250\n615.100\n616.375";
+          ta.value = readFreqList().join("\n");
           body.appendChild(ta);
+
+          const saveList = mk("button", "", "💾 Guardar lista");
+          saveList.type = "button";
+          body.appendChild(saveList);
+          saveList.addEventListener("click", () => {
+            const t = parseFreqTokens(ta.value);
+            writeFreqList(t);
+            ta.value = t.join("\n");
+            msg.textContent = `Lista guardada (${t.length} frecuencias).`;
+          });
+
+          body.appendChild(mk("p", "", "Opcional: repartir la lista en orden desde el canal 1."));
 
           const target = mk("select", "mode-select");
           [["micros", "Aplicar a: Micros"], ["inears", "Aplicar a: In-ears"]].forEach(([v, t]) => {
@@ -1336,14 +1371,11 @@
           const msg = mk("p", "", "");
           body.appendChild(msg);
 
-          const apply = mk("button", "btn-primary", "Aplicar");
+          const apply = mk("button", "btn-primary", "Asignar en orden");
           apply.type = "button";
           apply.disabled = state.locked;
           apply.addEventListener("click", () => {
-            const tokens = ta.value
-              .split(/[\s;]+/)
-              .map((t) => t.trim().replace(",", "."))
-              .filter((t) => /^\d+(\.\d+)?$/.test(t));
+            const tokens = parseFreqTokens(ta.value);
             if (tokens.length === 0) {
               msg.textContent = "No se ha encontrado ninguna frecuencia válida.";
               return;
@@ -1403,6 +1435,96 @@
         }
         window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
       }
+
+      // Lista de frecuencias guardadas y desplegable
+      const FREQS_KEY = "control_rf_freqs_v1";
+
+      function readFreqList() {
+        try {
+          const a = JSON.parse(window.localStorage.getItem(FREQS_KEY) || "[]");
+          return Array.isArray(a) ? a.filter((x) => typeof x === "string") : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function writeFreqList(list) {
+        try {
+          window.localStorage.setItem(FREQS_KEY, JSON.stringify(list));
+        } catch (err) {
+          statusBarEl.textContent = "No se ha podido guardar la lista.";
+        }
+      }
+
+      function parseFreqTokens(text) {
+        const out = [];
+        text.split(/[\s;]+/).forEach((t) => {
+          const v = t.trim().replace(",", ".");
+          if (/^\d+(\.\d+)?$/.test(v) && out.indexOf(v) < 0) out.push(v);
+        });
+        return out;
+      }
+
+      const freqPop = document.createElement("div");
+      freqPop.className = "freq-pop";
+      freqPop.hidden = true;
+      document.body.appendChild(freqPop);
+      let freqPopInput = null;
+
+      function hideFreqPop() {
+        freqPop.hidden = true;
+        freqPopInput = null;
+      }
+
+      function showFreqPop(input) {
+        const list = readFreqList();
+        const q = input.value.trim().replace(",", ".");
+        const used = new Set();
+        state.channels.concat(state.inears).forEach((x) => {
+          const k = normFreq(x.freq);
+          if (k && x.freq !== input.value) used.add(k);
+        });
+        const items = list.filter((f) => !q || f.indexOf(q) >= 0);
+        freqPop.innerHTML = "";
+        if (list.length === 0) {
+          freqPop.appendChild(mk("div", "freq-empty", "Lista vacía. Añade frecuencias en Opciones › Frecuencias."));
+        } else if (items.length === 0) {
+          freqPop.appendChild(mk("div", "freq-empty", "Sin coincidencias."));
+        }
+        items.forEach((f) => {
+          const isUsed = used.has(normFreq(f));
+          const b = mk("button", "freq-opt" + (isUsed ? " used" : ""), f + " MHz" + (isUsed ? " · en uso" : ""));
+          b.type = "button";
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => {
+            input.value = f;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            hideFreqPop();
+            input.blur();
+          });
+          freqPop.appendChild(b);
+        });
+        const r = input.getBoundingClientRect();
+        freqPop.style.left = Math.max(4, Math.min(r.left, window.innerWidth - 220)) + "px";
+        freqPop.style.width = Math.min(260, window.innerWidth - 8) + "px";
+        freqPop.hidden = false;
+        const h = freqPop.offsetHeight;
+        const below = window.innerHeight - r.bottom;
+        freqPop.style.top = (below >= Math.min(h, 200) || r.top < h ? r.bottom + 4 : r.top - h - 4) + "px";
+        freqPopInput = input;
+      }
+
+      function attachFreqPicker(input) {
+        input.addEventListener("focus", () => { if (!input.disabled) showFreqPop(input); });
+        input.addEventListener("click", () => { if (!input.disabled && freqPop.hidden) showFreqPop(input); });
+        input.addEventListener("input", () => { if (!input.disabled) showFreqPop(input); });
+        input.addEventListener("blur", () => { window.setTimeout(() => { if (freqPopInput === input) hideFreqPop(); }, 150); });
+      }
+
+      window.addEventListener("resize", hideFreqPop);
+      window.addEventListener("scroll", (e) => {
+        if (e.target !== freqPop && !freqPop.contains(e.target)) hideFreqPop();
+      }, true);
 
       function channelHasData(ch) {
         return Boolean(
@@ -1719,7 +1841,6 @@
           headingText.className = "ch-title-text";
           headingText.textContent = ch.microType.trim() || "Canal";
 
-          titleWrap.appendChild(numBadge);
           titleWrap.appendChild(dot);
           titleWrap.appendChild(headingText);
 
@@ -1837,6 +1958,7 @@
           freqInput.placeholder = "Ej. 614.250";
           freqInput.value = ch.freq;
           freqInput.disabled = locked;
+          attachFreqPicker(freqInput);
           freqInput.addEventListener("input", (e) => {
             ch.freq = e.target.value;
             clearFreqBtn.disabled = locked || ch.freq.trim() === "";
@@ -2037,6 +2159,7 @@
 
           const freqInput = textInput(ie.freq, "Ej. 584.100", (v) => { ie.freq = v; refreshDuplicates(); });
           freqInput.inputMode = "decimal";
+          attachFreqPicker(freqInput);
           const unit = document.createElement("span");
           unit.className = "unit-label";
           unit.textContent = "MHz";
