@@ -926,6 +926,10 @@
     .photo-wrap{flex:0 0 auto;display:inline-flex}
     .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
     .photo-btn:disabled{opacity:.6}
+    .photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+    .photo-viewer img{max-width:94vw;max-height:70vh;border-radius:12px;object-fit:contain}
+    .photo-viewer-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    .photo-viewer-bar button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #3a4350;background:#1c232b;color:#fff;font-size:14px}
   </style>
 </head>
 <body>
@@ -2000,59 +2004,74 @@
         const paint = () => {
           btn.textContent = item.photo ? "" : "📷";
           btn.style.backgroundImage = item.photo ? `url(${item.photo})` : "";
-          btn.title = item.photo ? "Cambiar foto (mantén pulsado para quitar)" : "Añadir foto";
+          btn.title = item.photo ? "Ver foto" : "Añadir foto";
         };
         paint();
-        const file = document.createElement("input");
-        file.type = "file";
-        file.accept = "image/*";
-        file.hidden = true;
-        file.addEventListener("change", () => {
-          const f = file.files && file.files[0];
-          file.value = "";
-          if (!f) return;
-          const img = new Image();
-          const url = URL.createObjectURL(f);
-          img.onload = () => {
-            const S = 160;
-            const side = Math.min(img.width, img.height);
-            const cv = document.createElement("canvas");
-            cv.width = S;
-            cv.height = S;
-            cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
-            URL.revokeObjectURL(url);
-            item.photo = cv.toDataURL("image/jpeg", 0.75);
-            persistState();
-            paint();
+        const pick = (capture) => {
+          const file = document.createElement("input");
+          file.type = "file";
+          file.accept = "image/*";
+          if (capture) file.setAttribute("capture", "environment");
+          file.addEventListener("change", () => {
+            const f = file.files && file.files[0];
+            if (!f) return;
+            const img = new Image();
+            const url = URL.createObjectURL(f);
+            img.onload = () => {
+              const S = 480;
+              const side = Math.min(img.width, img.height);
+              const cv = document.createElement("canvas");
+              cv.width = S;
+              cv.height = S;
+              cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+              URL.revokeObjectURL(url);
+              item.photo = cv.toDataURL("image/jpeg", 0.8);
+              persistState();
+              paint();
+            };
+            img.onerror = () => URL.revokeObjectURL(url);
+            img.src = url;
+          });
+          file.click();
+        };
+
+        const openViewer = () => {
+          const ov = document.createElement("div");
+          ov.className = "photo-viewer";
+          const close = () => ov.remove();
+          ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+          if (item.photo) {
+            const big = document.createElement("img");
+            big.src = item.photo;
+            big.alt = item.name || "Foto";
+            ov.appendChild(big);
+          }
+          const bar = document.createElement("div");
+          bar.className = "photo-viewer-bar";
+          const mkBtn = (label, fn) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = label;
+            b.addEventListener("click", () => { close(); fn(); });
+            bar.appendChild(b);
           };
-          img.onerror = () => URL.revokeObjectURL(url);
-          img.src = url;
-        });
-        let timer = null;
-        let longPressed = false;
-        btn.addEventListener("pointerdown", () => {
-          longPressed = false;
-          if (!item.photo) return;
-          timer = setTimeout(() => {
-            longPressed = true;
-            if (confirm("¿Quitar la foto?")) {
+          mkBtn("📷 Hacer foto", () => pick(true));
+          mkBtn("🖼️ Galería", () => pick(false));
+          if (item.photo) {
+            mkBtn("🗑️ Quitar", () => {
               item.photo = "";
               persistState();
               paint();
-            }
-          }, 700);
-        });
-        ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
-          btn.addEventListener(ev, () => clearTimeout(timer))
-        );
-        btn.addEventListener("click", () => {
-          if (longPressed) return;
-          file.click();
-        });
+            });
+          }
+          mkBtn("Cerrar", () => {});
+          ov.appendChild(bar);
+          document.body.appendChild(ov);
+        };
+        btn.addEventListener("click", openViewer);
         const wrap = document.createElement("span");
         wrap.className = "photo-wrap";
         wrap.appendChild(btn);
-        wrap.appendChild(file);
         return wrap;
       }
 
