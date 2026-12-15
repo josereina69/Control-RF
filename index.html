@@ -1032,8 +1032,8 @@
           let line = `${ie.name.trim() || "Sin nombre"} (In-ear)`;
           if (ie.freq.trim()) line += ` [${ie.freq.trim()} MHz]`;
           line += ie.removed
-            ? ` — QUITADO (vol. al quitar: ${ie.removedVol === null ? "?" : ie.removedVol}/10)`
-            : ` — vol. ${ie.volume}/10`;
+            ? ` — QUITADO (${ie.removedVol === null ? "?" : ie.removedVol})`
+            : ` — ${ie.volume}`;
           if (ie.note.trim()) line += ` — ${ie.note.trim()}`;
           if (ie.lowBat) line += " ⚠ Cambiar pila";
           lines.push(line);
