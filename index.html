@@ -808,6 +808,121 @@
       justify-content: flex-end;
       gap: 8px;
     }
+    /* Diseño compacto de controles */
+    header { padding: 10px 12px; gap: 8px; }
+    .brand h1 { font-size: 1.05rem; }
+    .brand p { font-size: 0.74rem; margin-top: 1px; }
+    .controls { gap: 6px; }
+    .controls button,
+    .toolbar button,
+    select.mode-select,
+    .ch-stepper {
+      min-height: 34px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .controls button, .toolbar button { padding: 0 10px; gap: 5px; }
+    select.mode-select { padding: 0 8px; }
+    .ch-stepper-label { padding: 0 8px; font-size: 0.74rem; }
+    .ch-stepper-count { font-size: 0.82rem; min-width: 22px; }
+    .ch-stepper button { width: 32px; min-height: 32px; font-size: 1rem; padding: 0; }
+    .toolbar {
+      flex-wrap: wrap;
+      overflow: visible;
+      gap: 6px;
+      padding: 8px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .toolbar button { min-height: 32px; font-size: 0.74rem; }
+    .tabs button, .tab-btn { min-height: 38px; }
+    /* Estilo consola de estudio */
+    :root {
+      --bg: #0b0d0c;
+      --surface: #141816;
+      --surface-2: #1d231f;
+      --border: #2b332e;
+      --text: #e8efe9;
+      --muted: #8d9a91;
+      --accent: #2fd27a;
+      --accent-hover: #26b568;
+      --accent-soft: rgba(47, 210, 122, 0.14);
+      --radius: 8px;
+    }
+    :root[data-theme="light"] {
+      --bg: #e9ede9;
+      --surface: #f8faf8;
+      --surface-2: #e1e7e2;
+      --border: #b9c4bc;
+      --text: #14201a;
+      --muted: #55655b;
+      --accent: #12a35a;
+      --accent-soft: rgba(18, 163, 90, 0.14);
+    }
+    body { background: var(--bg); }
+    header {
+      border-radius: 8px;
+      border-top: 2px solid var(--accent);
+    }
+    .brand h1 { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.95rem; }
+    .brand p { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.02em; }
+    .btn-primary { color: #04130a; }
+    [data-theme="light"] .btn-primary { color: #ffffff; }
+    .tabs {
+      gap: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .tab-btn {
+      min-height: 36px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .tab-btn.active { background: var(--accent); color: #04130a; }
+    [data-theme="light"] .tab-btn.active { color: #ffffff; }
+    .card {
+      border-radius: 8px;
+      border-left: 3px solid var(--border);
+      padding: 11px 12px;
+      gap: 8px;
+    }
+    .card.has-data {
+      border-color: var(--border);
+      border-left-color: var(--accent);
+      box-shadow: none;
+    }
+    .card.dup { border-left-color: var(--warn); box-shadow: none; border-color: var(--warn); }
+    .card.removed { border-left-color: #64748b; }
+    .ch-title-text {
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: 0.82rem;
+    }
+    .field-label {
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+    .text-input, .freq-input { border-radius: 6px; min-height: 38px; }
+    .freq-input, .vol-value, .ch-num, .ch-stepper-count {
+      font-family: ui-monospace, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .freq-input { color: var(--accent); font-weight: 700; letter-spacing: 0.04em; }
+    .ribbon-dot { box-shadow: 0 0 6px currentColor; }
+    .toolbar { border-radius: 8px; }
+    .controls button, .toolbar button, select.mode-select, .ch-stepper { border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -836,6 +951,9 @@
         <button type="button" id="shareBtn">📤 Compartir</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
         <button type="button" id="eventsBtn">📁 Eventos</button>
+        <button type="button" id="exportBtn">⬇️ Exportar</button>
+        <button type="button" id="importBtn">⬆️ Importar</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
         <button type="button" id="wakeBtn" class="btn-wake">🌙 Pantalla libre</button>
         <button type="button" id="lockBtn" class="btn-lock">🔓 Desbloqueado</button>
         <button type="button" id="moreBtn" aria-expanded="false">⚙️ Opciones ▾</button>
@@ -845,11 +963,7 @@
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
       <button type="button" id="viewBtn">🔍 Vista compacta</button>
-      <button type="button" id="sortBtn">⬆️ Ocupados primero</button>
       <button type="button" id="releaseAllBtn">🧹 Liberar todos</button>
-      <button type="button" id="exportBtn">⬇️ Exportar</button>
-      <button type="button" id="importBtn">⬆️ Importar</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden />
       <button type="button" id="themeBtn">☀️ Modo claro</button>
       <button type="button" id="settingsBtn">⚙️ Ajustes</button>
       <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
@@ -987,6 +1101,7 @@
           view: { compact: false, sortBusy: false },
           theme: "dark",
           haptics: true,
+          eventName: "",
           summaryOpts: { type: true, freq: true, note: true, chips: true, bat: true }
         };
       }
@@ -1003,6 +1118,7 @@
           view: { compact: Boolean(v.compact), sortBusy: Boolean(v.sortBusy) },
           theme: parsed && parsed.theme === "light" ? "light" : "dark",
           haptics: parsed && typeof parsed.haptics === "boolean" ? parsed.haptics : true,
+          eventName: parsed && typeof parsed.eventName === "string" ? parsed.eventName : "",
           summaryOpts
         };
       }
@@ -1137,7 +1253,6 @@
       const eventsBtn = document.getElementById("eventsBtn");
       const freqBtn = document.getElementById("freqBtn");
       const viewBtn = document.getElementById("viewBtn");
-      const sortBtn = document.getElementById("sortBtn");
       const releaseAllBtn = document.getElementById("releaseAllBtn");
       const importBtn = document.getElementById("importBtn");
       const themeBtn = document.getElementById("themeBtn");
@@ -1191,12 +1306,8 @@
         statusBarEl.textContent = "Acción deshecha.";
       }
 
-      function orderIndices(list, hasData) {
-        const idx = list.map((_, i) => i);
-        if (state.view.sortBusy) {
-          idx.sort((a, b) => (hasData(list[b]) ? 1 : 0) - (hasData(list[a]) ? 1 : 0) || a - b);
-        }
-        return idx;
+      function orderIndices(list) {
+        return list.map((_, i) => i);
       }
 
       function applyTheme() {
@@ -1210,7 +1321,6 @@
         gridEl.classList.toggle("compact", state.view.compact);
         inearGridEl.classList.toggle("compact", state.view.compact);
         viewBtn.classList.toggle("on", state.view.compact);
-        sortBtn.classList.toggle("on", state.view.sortBusy);
       }
 
       // Ventana de herramientas
@@ -1293,6 +1403,7 @@
               loadBtn.addEventListener("click", () => {
                 pushUndo();
                 applyData(events[name].data || {});
+                state.eventName = name;
                 persistState();
                 renderAll();
                 closeTool();
@@ -1325,6 +1436,9 @@
             if (all[name] && !window.confirm(`Ya existe «${name}». ¿Sobrescribir?`)) return;
             all[name] = { saved: Date.now(), data: JSON.parse(dataSnapshot()) };
             if (writeEvents(all)) {
+              state.eventName = name;
+              persistState();
+              renderHeaderAndLock();
               nameInput.value = "";
               statusBarEl.textContent = `Evento «${name}» guardado.`;
               renderList();
@@ -1710,7 +1824,8 @@
           lines.push(line);
         });
 
-        return lines.join("\n");
+        const evName = state.eventName.trim();
+        return (evName ? `${evName}\n\n` : "") + lines.join("\n");
       }
 
       // Frecuencias duplicadas
@@ -1845,7 +1960,7 @@
       function renderHeaderAndLock() {
         const withDataCount = state.channels.filter(channelHasData).length;
         const inDataCount = state.inears.filter(inearHasData).length;
-        subTitleEl.textContent = `${withDataCount} con datos de ${state.count} · ${inDataCount} in-ears de ${state.inCount} · Guardado automático`;
+        subTitleEl.textContent = (state.eventName.trim() ? `${state.eventName.trim()} · ` : "") + `${withDataCount} con datos de ${state.count} · ${inDataCount} in-ears de ${state.inCount} · Guardado automático`;
         chCountLabelEl.textContent = String(state.count);
         inCountLabelEl.textContent = String(state.inCount);
         decInBtn.disabled = state.locked || state.inCount <= 0;
@@ -2438,10 +2553,7 @@
       incChBtn.addEventListener("click", () => {
         if (state.locked || state.count >= MAX_CHANNELS) return;
         const nextIndex = state.count;
-        const prev = state.channels[state.channels.length - 1];
-        const defaultType = state.mode === "all_mano"
-          ? "Mano"
-          : (prev && prev.microType.trim() ? prev.microType : "Diadema");
+        const defaultType = state.mode === "all_mano" ? "Mano" : "Diadema";
         state.count += 1;
         state.channels.push(createChannel(nextIndex, defaultType));
         persistState();
@@ -2480,13 +2592,6 @@
         state.view.compact = !state.view.compact;
         persistState();
         applyView();
-      });
-      sortBtn.addEventListener("click", () => {
-        state.view.sortBusy = !state.view.sortBusy;
-        persistState();
-        applyView();
-        renderCards();
-        renderInears();
       });
       themeBtn.addEventListener("click", () => {
         state.theme = state.theme === "light" ? "dark" : "light";
