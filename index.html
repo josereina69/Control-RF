@@ -957,6 +957,7 @@
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
         <button type="button" id="shareBtn">📤 Compartir</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
+        <button type="button" id="newEventBtn">➕ Nuevo</button>
         <button type="button" id="quickSaveBtn">💾 Guardar</button>
         <button type="button" id="eventsBtn">📁 Cargar</button>
         <button type="button" id="exportBtn">⬇️ Exportar</button>
@@ -1034,7 +1035,7 @@
       "use strict";
 
       const STORAGE_KEY = "control_rf_diademas_v4";
-      const MIN_CHANNELS = 1;
+      const MIN_CHANNELS = 0;
       const MAX_CHANNELS = 24;
       const DEFAULT_CHANNELS = 8;
       const MAX_INEARS = 16;
@@ -1171,7 +1172,7 @@
 
           const count = Math.min(
             MAX_CHANNELS,
-            Math.max(MIN_CHANNELS, Number.parseInt(parsed.count, 10) || DEFAULT_CHANNELS)
+            Math.max(MIN_CHANNELS, Number.isFinite(Number.parseInt(parsed.count, 10)) ? Number.parseInt(parsed.count, 10) : DEFAULT_CHANNELS)
           );
 
           const rawList = Array.isArray(parsed.channels)
@@ -1240,6 +1241,7 @@
       const lockBtn = document.getElementById("lockBtn");
       const clearAllBtn = document.getElementById("clearAllBtn");
       const resetAllBtn = document.getElementById("resetAllBtn");
+      const newEventBtn = document.getElementById("newEventBtn");
       const lockBannerEl = document.getElementById("lockBanner");
       const unlockBannerBtn = document.getElementById("unlockBannerBtn");
       const statusBarEl = document.getElementById("statusBar");
@@ -1736,6 +1738,15 @@
         return cleanType ? `${cleanType} ${ch.id}` : `Canal ${ch.id}`;
       }
 
+      function emptyAll() {
+        state.mode = "all_diadema";
+        state.count = 0;
+        state.channels = [];
+        state.inCount = 0;
+        state.inears = [];
+        state.eventName = "";
+      }
+
       let resetAllConfirm = false;
       let resetAllTimeoutId = null;
       function clearResetAllConfirmation() {
@@ -2007,6 +2018,7 @@
         incChBtn.disabled = locked || state.count >= MAX_CHANNELS;
         clearAllBtn.disabled = locked;
         resetAllBtn.disabled = locked;
+        newEventBtn.disabled = locked;
         releaseAllBtn.disabled = locked;
         importBtn.disabled = locked;
         freqBtn.disabled = locked;
@@ -2796,16 +2808,31 @@
         }
         clearResetAllConfirmation();
         pushUndo();
-        const d = createDefaultState();
-        state.mode = d.mode;
-        state.count = d.count;
-        state.channels = d.channels;
-        state.inCount = d.inCount;
-        state.inears = d.inears;
-        state.eventName = "";
+        emptyAll();
         persistState();
         renderAll();
         statusBarEl.textContent = "Reset total hecho. Puedes deshacerlo con Deshacer.";
+      });
+
+      newEventBtn.addEventListener("click", () => {
+        if (state.locked) return;
+        const cur = (state.eventName || "").trim();
+        const msg = cur
+          ? `Se guardará «${cur}» y se empezará un evento nuevo vacío. Nombre del nuevo evento:`
+          : "Se empezará un evento nuevo vacío (se perderá lo actual si no lo has guardado). Nombre del nuevo evento:";
+        const name = window.prompt(msg, "");
+        if (name === null) return;
+        if (cur) {
+          const all = readEvents();
+          all[cur] = { saved: Date.now(), data: JSON.parse(dataSnapshot()) };
+          writeEvents(all);
+        }
+        pushUndo();
+        emptyAll();
+        state.eventName = name.trim();
+        persistState();
+        renderAll();
+        statusBarEl.textContent = state.eventName ? `Evento nuevo «${state.eventName}».` : "Evento nuevo.";
       });
 
       // Eventos del modal de respaldo
