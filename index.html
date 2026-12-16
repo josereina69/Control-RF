@@ -636,9 +636,12 @@
     }
 
     .compact .f-type,
-    .compact .f-note,
+    .compact .f-freq,
     .compact .chips {
       display: none;
+    }
+    .compact .f-note {
+      display: flex !important;
     }
 
     .tool-body {
@@ -978,7 +981,6 @@
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
       <button type="button" id="viewBtn">🔍 Vista compacta</button>
-      <button type="button" id="releaseAllBtn">🧹 Liberar todos</button>
       <button type="button" id="themeBtn">☀️ Modo claro</button>
       <button type="button" id="settingsBtn">⚙️ Ajustes</button>
       <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
@@ -1486,7 +1488,6 @@
       const eventsBtn = document.getElementById("eventsBtn");
       const freqBtn = document.getElementById("freqBtn");
       const viewBtn = document.getElementById("viewBtn");
-      const releaseAllBtn = document.getElementById("releaseAllBtn");
       const importBtn = document.getElementById("importBtn");
       const themeBtn = document.getElementById("themeBtn");
       const settingsBtn = document.getElementById("settingsBtn");
@@ -2234,7 +2235,6 @@
         clearAllBtn.disabled = locked;
         resetAllBtn.disabled = locked;
         newEventBtn.disabled = locked;
-        releaseAllBtn.disabled = locked;
         importBtn.disabled = locked;
         freqBtn.disabled = locked;
         updateUndoUI();
@@ -2448,7 +2448,7 @@
 
           // Campo Frecuencia en MHz + botón Borrar independiente
           const freqGroup = document.createElement("div");
-          freqGroup.className = "field-group";
+          freqGroup.className = "field-group f-freq";
 
           const freqLabel = document.createElement("label");
           freqLabel.className = "field-label";
@@ -2628,7 +2628,7 @@
 
           function addField(labelText, id, input, extra) {
             const group = document.createElement("div");
-            group.className = "field-group" + (id.indexOf("-note-") >= 0 ? " f-note" : "");
+            group.className = "field-group" + (id.indexOf("-note-") >= 0 ? " f-note" : "") + (id.indexOf("-freq-") >= 0 ? " f-freq" : "");
             const label = document.createElement("label");
             label.className = "field-label";
             label.textContent = labelText;
@@ -2942,28 +2942,6 @@
         state.theme = state.theme === "light" ? "dark" : "light";
         persistState();
         applyTheme();
-      });
-      releaseAllBtn.addEventListener("click", () => {
-        if (state.locked) return;
-        pushUndo();
-        if (state.tab === "inears") {
-          state.inears.forEach((ie) => {
-            ie.name = "";
-            ie.note = "";
-            ie.lowBat = false;
-            ie.removed = false;
-            ie.removedVol = null;
-          });
-        } else {
-          state.channels.forEach((ch) => {
-            ch.name = "";
-            ch.note = "";
-            ch.chips = [];
-            ch.lowBat = false;
-          });
-        }
-        persistState();
-        renderAll();
       });
       document.addEventListener("click", (e) => {
         if (state.haptics && navigator.vibrate && e.target.closest && e.target.closest("button")) {
