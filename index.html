@@ -1528,7 +1528,7 @@
         items.forEach(({ k, v }) => {
           const mine = v.w === chatMe;
           const row = mk("div", "chat-msg" + (mine ? " mine" : ""));
-          row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.w === "mesa" ? "Mesa" : "App")));
+          row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.w === "mesa" ? "Mesa" : "Escenario")));
           row.appendChild(mk("span", "chat-text", v.m));
           list.appendChild(row);
           if (!chatSeen[k]) {
