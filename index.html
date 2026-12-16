@@ -939,6 +939,7 @@
     .chat-panel{position:fixed;right:10px;bottom:76px;z-index:50;width:min(340px,calc(100vw - 20px));height:min(55vh,420px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden}
     .chat-panel[hidden],.chat-badge[hidden],.chat-root[hidden]{display:none}
     .chat-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border)}
+    .chat-head input{flex:1;min-width:0;margin:0 8px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.9rem}
     .chat-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
     .chat-msg{max-width:85%;align-self:flex-start;background:var(--accent-soft);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;word-break:break-word}
     .chat-msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
@@ -1482,13 +1483,16 @@
         chatEl.innerHTML =
           '<button type="button" class="chat-fab" id="chatFab">💬<span class="chat-badge" id="chatBadge" hidden>0</span></button>' +
           '<div class="chat-panel" id="chatPanel" hidden>' +
-          '<div class="chat-head"><strong>💬 Chat</strong><button type="button" class="mini-btn" id="chatClose">✕</button></div>' +
+          '<div class="chat-head"><strong>💬</strong><input type="text" id="chatName" maxlength="20" placeholder="' + (VIEWER ? "Tu nombre (Mesa)" : "Tu nombre (Escenario)") + '" autocomplete="off" /><button type="button" class="mini-btn" id="chatClose">✕</button></div>' +
           '<div class="chat-list" id="chatList"></div>' +
           '<form class="chat-form" id="chatForm"><input type="text" id="chatInput" maxlength="200" placeholder="Mensaje…" autocomplete="off" /><button type="submit" class="btn-primary">Enviar</button></form>' +
           "</div>";
         document.body.appendChild(chatEl);
         document.getElementById("chatFab").addEventListener("click", () => chatToggle(!chatOpen));
         document.getElementById("chatClose").addEventListener("click", () => chatToggle(false));
+        const nameInp = document.getElementById("chatName");
+        nameInp.value = window.localStorage.getItem("control_rf_chatname") || "";
+        nameInp.addEventListener("input", () => window.localStorage.setItem("control_rf_chatname", nameInp.value.trim()));
         document.getElementById("chatForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const inp = document.getElementById("chatInput");
@@ -1497,7 +1501,7 @@
           inp.value = "";
           fetch(`${DB_URL}/rooms/${chatCode}/chat.json`, {
             method: "POST",
-            body: JSON.stringify({ w: chatMe, m: text.slice(0, 200), t: Date.now() })
+            body: JSON.stringify({ w: chatMe, n: document.getElementById("chatName").value.trim().slice(0, 20), m: text.slice(0, 200), t: Date.now() })
           }).catch(() => { statusBarEl.textContent = "⚠️ No se pudo enviar el mensaje."; });
         });
       }
@@ -1528,7 +1532,7 @@
         items.forEach(({ k, v }) => {
           const mine = v.w === chatMe;
           const row = mk("div", "chat-msg" + (mine ? " mine" : ""));
-          row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.w === "mesa" ? "Mesa" : "Escenario")));
+          row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.n || (v.w === "mesa" ? "Mesa" : "Escenario"))));
           row.appendChild(mk("span", "chat-text", v.m));
           list.appendChild(row);
           if (!chatSeen[k]) {
