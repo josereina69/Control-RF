@@ -929,6 +929,8 @@
     .photo-wrap{flex:0 0 auto;display:inline-flex}
     .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
     .photo-btn:disabled{opacity:.6}
+    .menu-toggle{margin-top:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;cursor:pointer}
+    .controls[hidden]{display:none !important}
     body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
     body.viewer .toolbar{display:flex !important;flex-wrap:wrap;gap:8px}
     body.viewer .toolbar > :not(#viewBtn):not(#themeBtn):not(.viewer-only){display:none !important}
@@ -986,9 +988,10 @@
       <div class="brand">
         <h1 id="mainTitle">Control RF</h1>
         <p id="subTitle">0 con datos de 8 · Guardado automático</p>
+        <button type="button" id="menuBtn" class="menu-toggle" aria-expanded="false">☰ Menú ▾</button>
       </div>
 
-      <div class="controls">
+      <div class="controls" id="controlsBox" hidden>
         <select id="modeSelect" class="mode-select micro-only" aria-label="Modo de tipo de micro">
           <option value="all_diadema">Añadir: Diadema</option>
           <option value="all_mano">Añadir: Mano</option>
@@ -3085,6 +3088,21 @@
         moreBtn.setAttribute("aria-expanded", String(!toolbarEl.hidden));
         moreBtn.textContent = toolbarEl.hidden ? "⚙️ Opciones ▾" : "⚙️ Opciones ▴";
       });
+      const menuBtn = document.getElementById("menuBtn");
+      const controlsBox = document.getElementById("controlsBox");
+      const setMenu = (open) => {
+        controlsBox.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", String(open));
+        menuBtn.textContent = open ? "☰ Menú ▴" : "☰ Menú ▾";
+        if (!open) {
+          toolbarEl.hidden = true;
+          moreBtn.setAttribute("aria-expanded", "false");
+          moreBtn.textContent = "⚙️ Opciones ▾";
+        }
+        try { window.localStorage.setItem("control_rf_menu", open ? "1" : "0"); } catch (err) { /* ignorar */ }
+      };
+      menuBtn.addEventListener("click", () => setMenu(controlsBox.hidden));
+      setMenu(window.localStorage.getItem("control_rf_menu") === "1");
       shareBtn.addEventListener("click", handleShare);
       document.getElementById("quickSaveBtn").addEventListener("click", () => {
         const name = (state.eventName || "").trim();
