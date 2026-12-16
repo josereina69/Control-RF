@@ -926,6 +926,9 @@
     .photo-wrap{flex:0 0 auto;display:inline-flex}
     .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
     .photo-btn:disabled{opacity:.6}
+    body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
+    body.viewer .toolbar,body.viewer .lock-banner,body.viewer .inear-head .ch-stepper{display:none !important}
+    #liveBtn.on{border-color:var(--accent);color:var(--accent)}
     .photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
     .photo-viewer img{max-width:94vw;max-height:70vh;border-radius:12px;object-fit:contain}
     .photo-viewer-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -956,6 +959,7 @@
 
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
         <button type="button" id="shareBtn">📤 Compartir</button>
+        <button type="button" id="liveBtn">📡 Directo</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
         <button type="button" id="newEventBtn">➕ Nuevo</button>
         <button type="button" id="quickSaveBtn">💾 Guardar</button>
@@ -1256,12 +1260,221 @@
       const selectFallbackBtn = document.getElementById("selectFallbackBtn");
       const closeFallbackBtn = document.getElementById("closeFallbackBtn");
 
+      const DB_URL = "https://control-rf-7a35e-default-rtdb.europe-west1.firebasedatabase.app";
+      const LIVE_KEY = "control_rf_live_v1";
+      const roomParam = new URLSearchParams(window.location.search).get("sala");
+      const VIEWER = Boolean(roomParam && /^[A-Za-z0-9]{4,12}$/.test(roomParam));
+      let liveCode = VIEWER ? "" : (window.localStorage.getItem(LIVE_KEY) || "");
+      let liveTimer = null;
+      let sentPhotos = {};
+      const viewerPhotos = {};
+      let viewerData = null;
+
       function persistState() {
+        if (VIEWER) return;
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
           statusBarEl.textContent = "Aviso: no se ha podido guardar en localStorage.";
         }
+        scheduleLive();
+      }
+
+      // Directo: el móvil que edita sube los datos; el otro los ve en solo lectura
+      function liveUrl(part) {
+        return `${DB_URL}/rooms/${liveCode}/${part}.json`;
+      }
+
+      function scheduleLive() {
+        if (!liveCode) return;
+        window.clearTimeout(liveTimer);
+        liveTimer = window.setTimeout(pushLive, 700);
+      }
+
+      async function pushLive() {
+        if (!liveCode) return;
+        try {
+          const strip = (list) => list.map((it) => {
+            const c = Object.assign({}, it);
+            delete c.photo;
+            return c;
+          });
+          const payload = JSON.stringify({
+            t: Date.now(),
+            eventName: state.eventName,
+            count: state.count,
+            channels: strip(state.channels),
+            inCount: state.inCount,
+            inears: strip(state.inears)
+          });
+          const put = (part, value) => fetch(liveUrl(part), { method: "PUT", body: JSON.stringify(value) });
+          const cur = {};
+          state.channels.forEach((c) => { if (c.photo) cur["m" + c.id] = c.photo; });
+          state.inears.forEach((c) => { if (c.photo) cur["i" + c.id] = c.photo; });
+          for (const k of Object.keys(cur)) {
+            if (sentPhotos[k] !== cur[k]) {
+              await put("photos/" + k, cur[k]);
+              sentPhotos[k] = cur[k];
+            }
+          }
+          for (const k of Object.keys(sentPhotos)) {
+            if (!(k in cur)) {
+              await fetch(liveUrl("photos/" + k), { method: "DELETE" });
+              delete sentPhotos[k];
+            }
+          }
+          await put("data", payload);
+          liveStatus("📡 En directo · sincronizado");
+        } catch (err) {
+          liveStatus("📡 Sin conexión: se reintentará al próximo cambio");
+        }
+      }
+
+      function liveStatus(text) {
+        const el = document.getElementById("liveStatus");
+        if (el) el.textContent = text;
+      }
+
+      function newRoomCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const buf = new Uint32Array(8);
+        window.crypto.getRandomValues(buf);
+        return Array.from(buf, (n) => chars[n % chars.length]).join("");
+      }
+
+      function liveLink() {
+        return `${window.location.origin}${window.location.pathname}?sala=${liveCode}`;
+      }
+
+      function updateLiveBtn() {
+        const b = document.getElementById("liveBtn");
+        if (b) b.classList.toggle("on", Boolean(liveCode));
+      }
+
+      function openLive() {
+        openTool("📡 Compartir en directo", (body) => {
+          if (!liveCode) {
+            body.appendChild(mk("p", "", "Crea un enlace para que otra persona vea tus micros e in-ears en su móvil, en tiempo real y solo lectura. Cada cambio que hagas se envía solo."));
+            const start = mk("button", "btn-primary", "Iniciar directo");
+            start.type = "button";
+            start.addEventListener("click", () => {
+              liveCode = newRoomCode();
+              sentPhotos = {};
+              window.localStorage.setItem(LIVE_KEY, liveCode);
+              updateLiveBtn();
+              pushLive();
+              openLive();
+            });
+            body.appendChild(start);
+            return;
+          }
+          body.appendChild(mk("p", "", "Directo activo. Envía este enlace a quien deba verlo:"));
+          const link = mk("input", "text-input");
+          link.type = "text";
+          link.readOnly = true;
+          link.value = liveLink();
+          body.appendChild(link);
+          const row = mk("div", "tool-row");
+          const copy = mk("button", "mini-btn", "Copiar enlace");
+          copy.type = "button";
+          copy.addEventListener("click", () => {
+            link.select();
+            if (navigator.clipboard) navigator.clipboard.writeText(link.value).catch(() => {});
+            else document.execCommand("copy");
+            copy.textContent = "¡Copiado!";
+          });
+          row.appendChild(copy);
+          if (navigator.share) {
+            const sh = mk("button", "mini-btn", "Compartir…");
+            sh.type = "button";
+            sh.addEventListener("click", () => navigator.share({ title: "Control RF", text: "Micros e in-ears en directo", url: link.value }).catch(() => {}));
+            row.appendChild(sh);
+          }
+          const stop = mk("button", "mini-btn btn-danger-soft", "Detener");
+          stop.type = "button";
+          stop.addEventListener("click", () => {
+            if (!window.confirm("¿Cerrar el directo? El enlace dejará de funcionar.")) return;
+            const code = liveCode;
+            liveCode = "";
+            window.localStorage.removeItem(LIVE_KEY);
+            fetch(`${DB_URL}/rooms/${code}.json`, { method: "DELETE" }).catch(() => {});
+            updateLiveBtn();
+            closeTool();
+            statusBarEl.textContent = "Directo cerrado.";
+          });
+          row.appendChild(stop);
+          body.appendChild(row);
+          const st = mk("p", "", "📡 En directo");
+          st.id = "liveStatus";
+          body.appendChild(st);
+        });
+      }
+
+      function applyViewer() {
+        if (!viewerData) return;
+        const d = viewerData;
+        const n = normalizeState(Object.assign({}, state, d));
+        state.count = n.count;
+        state.channels = n.channels;
+        state.inCount = n.inCount;
+        state.inears = n.inears;
+        state.eventName = n.eventName;
+        state.channels.forEach((c) => { c.photo = viewerPhotos["m" + c.id] || ""; });
+        state.inears.forEach((c) => { c.photo = viewerPhotos["i" + c.id] || ""; });
+        state.locked = true;
+        renderAll();
+        const hhmm = new Date(d.t || Date.now()).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+        statusBarEl.textContent = `👁️ En directo · solo lectura · sala ${roomParam.toUpperCase()} · actualizado ${hhmm}`;
+      }
+
+      function streamRoom(part, onValue, onState) {
+        let store = null;
+        const es = new EventSource(`${DB_URL}/rooms/${roomParam.toUpperCase()}/${part}.json`);
+        const handle = (e) => {
+          let m;
+          try { m = JSON.parse(e.data); } catch (err) { return; }
+          if (!m) return;
+          if (m.path === "/") {
+            store = e.type === "put" ? m.data : Object.assign(store || {}, m.data);
+          } else {
+            const k = m.path.slice(1).split("/")[0];
+            if (store === null || typeof store !== "object") store = {};
+            if (m.data === null) delete store[k];
+            else store[k] = m.data;
+          }
+          onValue(store);
+        };
+        es.addEventListener("put", handle);
+        es.addEventListener("patch", handle);
+        es.onopen = () => onState(true);
+        es.onerror = () => onState(false);
+      }
+
+      function startViewer() {
+        document.body.classList.add("viewer");
+        state.locked = true;
+        state.count = 0;
+        state.channels = [];
+        state.inCount = 0;
+        state.inears = [];
+        state.eventName = "";
+        statusBarEl.textContent = "👁️ Conectando con la sala…";
+        streamRoom("data", (val) => {
+          if (typeof val !== "string") {
+            viewerData = null;
+            statusBarEl.textContent = "⚠️ La sala no existe o el directo se ha cerrado.";
+            return;
+          }
+          try { viewerData = JSON.parse(val); } catch (err) { return; }
+          applyViewer();
+        }, (ok) => {
+          if (!ok) statusBarEl.textContent = "⚠️ Sin conexión, reintentando…";
+        });
+        streamRoom("photos", (val) => {
+          Object.keys(viewerPhotos).forEach((k) => delete viewerPhotos[k]);
+          if (val && typeof val === "object") Object.assign(viewerPhotos, val);
+          applyViewer();
+        }, () => {});
       }
 
       const EVENTS_KEY = "control_rf_events_v1";
@@ -2029,11 +2242,12 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "photo-btn";
-        btn.disabled = locked;
+        btn.disabled = locked && !VIEWER;
         const paint = () => {
           btn.textContent = item.photo ? "" : "📷";
           btn.style.backgroundImage = item.photo ? `url(${item.photo})` : "";
           btn.title = item.photo ? "Ver foto" : "Añadir foto";
+          if (VIEWER) btn.style.display = item.photo ? "" : "none";
         };
         paint();
         const pick = (capture) => {
@@ -2084,14 +2298,16 @@
             b.addEventListener("click", () => { close(); fn(); });
             bar.appendChild(b);
           };
-          mkBtn("📷 Hacer foto", () => pick(true));
-          mkBtn("🖼️ Galería", () => pick(false));
-          if (item.photo) {
-            mkBtn("🗑️ Quitar", () => {
-              item.photo = "";
-              persistState();
-              paint();
-            });
+          if (!VIEWER) {
+            mkBtn("📷 Hacer foto", () => pick(true));
+            mkBtn("🖼️ Galería", () => pick(false));
+            if (item.photo) {
+              mkBtn("🗑️ Quitar", () => {
+                item.photo = "";
+                persistState();
+                paint();
+              });
+            }
           }
           mkBtn("Cerrar", () => {});
           ov.appendChild(bar);
@@ -2851,6 +3067,10 @@
         }
       });
 
+      if (VIEWER) startViewer();
+      updateLiveBtn();
+      document.getElementById("liveBtn").addEventListener("click", openLive);
+      if (liveCode) pushLive();
       renderAll();
 
       if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

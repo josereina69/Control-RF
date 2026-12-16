@@ -1,4 +1,4 @@
-const CACHE = "control-rf-v3";
+const CACHE = "control-rf-v4";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -16,6 +16,7 @@ self.addEventListener("activate", (event) => {
 // Red primero para recibir actualizaciones; si no hay conexión, usa la caché.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {
