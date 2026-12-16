@@ -927,7 +927,9 @@
     .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
     .photo-btn:disabled{opacity:.6}
     body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
-    body.viewer .toolbar,body.viewer .lock-banner,body.viewer .inear-head .ch-stepper{display:none !important}
+    body.viewer .toolbar{display:flex !important;flex-wrap:wrap;gap:8px}
+    body.viewer .toolbar > :not(#viewBtn):not(#themeBtn){display:none !important}
+    body.viewer .lock-banner,body.viewer .inear-head .ch-stepper{display:none !important}
     #liveBtn.on{border-color:var(--accent);color:var(--accent)}
     .photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
     .photo-viewer img{max-width:94vw;max-height:70vh;border-radius:12px;object-fit:contain}
