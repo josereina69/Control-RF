@@ -931,7 +931,16 @@
     .photo-btn:disabled{opacity:.6}
     body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
     body.viewer .toolbar{display:flex !important;flex-wrap:wrap;gap:8px}
-    body.viewer .toolbar > :not(#viewBtn):not(#themeBtn){display:none !important}
+    body.viewer .toolbar > :not(#viewBtn):not(#themeBtn):not(.viewer-only){display:none !important}
+    body:not(.viewer) .viewer-only{display:none !important}
+    body.viewer[data-cols="1"] .grid{grid-template-columns:minmax(0,1fr) !important}
+    body.viewer[data-cols="2"] .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+    body.viewer[data-cols="3"] .grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+    body.viewer[data-cols="4"] .grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+    body.viewer[data-cols="5"] .grid{grid-template-columns:repeat(5,minmax(0,1fr)) !important}
+    body.viewer[data-cols="6"] .grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important}
+    body.viewer[data-cols="3"] .card,body.viewer[data-cols="4"] .card,body.viewer[data-cols="5"] .card,body.viewer[data-cols="6"] .card{font-size:.85em}
+    body.viewer[data-cols="4"] .ribbon-btn,body.viewer[data-cols="5"] .ribbon-btn,body.viewer[data-cols="6"] .ribbon-btn{display:none}
     body.viewer .lock-banner,body.viewer .inear-head .ch-stepper{display:none !important}
     #liveBtn.on{border-color:var(--accent);color:var(--accent)}
     body.viewer .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -1008,6 +1017,8 @@
     </header>
 
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
+      <button type="button" id="zoomOutBtn" class="viewer-only" aria-label="Más pequeño">🔍 −</button>
+      <button type="button" id="zoomInBtn" class="viewer-only" aria-label="Más grande">🔍 +</button>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
       <button type="button" id="viewBtn">🔍 Vista compacta</button>
       <button type="button" id="themeBtn">☀️ Modo claro</button>
@@ -1588,6 +1599,17 @@
 
       function startViewer() {
         document.body.classList.add("viewer");
+        const saved = parseInt(window.localStorage.getItem("control_rf_cols") || "0", 10);
+        if (saved >= 1 && saved <= 6) document.body.dataset.cols = String(saved);
+        const setCols = (delta) => {
+          let cur = parseInt(document.body.dataset.cols || "0", 10);
+          if (!cur) cur = getComputedStyle(gridEl).gridTemplateColumns.split(" ").length || 2;
+          cur = Math.max(1, Math.min(6, cur + delta));
+          document.body.dataset.cols = String(cur);
+          window.localStorage.setItem("control_rf_cols", String(cur));
+        };
+        document.getElementById("zoomOutBtn").addEventListener("click", () => setCols(1));
+        document.getElementById("zoomInBtn").addEventListener("click", () => setCols(-1));
         state.locked = true;
         state.count = 0;
         state.channels = [];
