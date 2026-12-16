@@ -934,6 +934,17 @@
     body.viewer .toolbar > :not(#viewBtn):not(#themeBtn){display:none !important}
     body.viewer .lock-banner,body.viewer .inear-head .ch-stepper{display:none !important}
     #liveBtn.on{border-color:var(--accent);color:var(--accent)}
+    .chat-fab{position:fixed;right:14px;bottom:14px;z-index:50;width:54px;height:54px;border-radius:50%;border:1px solid var(--accent);background:var(--surface);color:var(--text);font-size:1.5rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+    .chat-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--danger);color:#fff;font-size:.75rem;line-height:20px;font-weight:700}
+    .chat-panel{position:fixed;right:10px;bottom:76px;z-index:50;width:min(340px,calc(100vw - 20px));height:min(55vh,420px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden}
+    .chat-panel[hidden],.chat-badge[hidden],.chat-root[hidden]{display:none}
+    .chat-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border)}
+    .chat-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+    .chat-msg{max-width:85%;align-self:flex-start;background:var(--accent-soft);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;word-break:break-word}
+    .chat-msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
+    .chat-who{font-size:.65rem;opacity:.7;text-transform:uppercase;font-weight:700}
+    .chat-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border)}
+    .chat-form input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem}
     .photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
     .photo-viewer img{max-width:94vw;max-height:70vh;border-radius:12px;object-fit:contain}
     .photo-viewer-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -1353,6 +1364,7 @@
       function updateLiveBtn() {
         const b = document.getElementById("liveBtn");
         if (b) b.classList.toggle("on", Boolean(liveCode));
+        syncChat();
       }
 
       function openLive() {
@@ -1431,9 +1443,9 @@
         statusBarEl.textContent = `👁️ En directo · solo lectura · sala ${roomParam.toUpperCase()} · actualizado ${hhmm}`;
       }
 
-      function streamRoom(part, onValue, onState) {
+      function streamRoom(part, onValue, onState, code) {
         let store = null;
-        const es = new EventSource(`${DB_URL}/rooms/${roomParam.toUpperCase()}/${part}.json`);
+        const es = new EventSource(`${DB_URL}/rooms/${code || roomParam.toUpperCase()}/${part}.json`);
         const handle = (e) => {
           let m;
           try { m = JSON.parse(e.data); } catch (err) { return; }
@@ -1452,6 +1464,105 @@
         es.addEventListener("patch", handle);
         es.onopen = () => onState(true);
         es.onerror = () => onState(false);
+        return es;
+      }
+
+      // Mini chat de la sala (mismo código para quien edita y quien mira)
+      let chatCode = "";
+      let chatEs = null;
+      let chatEl = null;
+      let chatOpen = false;
+      let chatUnread = 0;
+      let chatSeen = {};
+      const chatMe = VIEWER ? "mesa" : "app";
+
+      function chatBuild() {
+        if (chatEl) return;
+        chatEl = mk("div", "chat-root");
+        chatEl.innerHTML =
+          '<button type="button" class="chat-fab" id="chatFab">💬<span class="chat-badge" id="chatBadge" hidden>0</span></button>' +
+          '<div class="chat-panel" id="chatPanel" hidden>' +
+          '<div class="chat-head"><strong>💬 Chat</strong><button type="button" class="mini-btn" id="chatClose">✕</button></div>' +
+          '<div class="chat-list" id="chatList"></div>' +
+          '<form class="chat-form" id="chatForm"><input type="text" id="chatInput" maxlength="200" placeholder="Mensaje…" autocomplete="off" /><button type="submit" class="btn-primary">Enviar</button></form>' +
+          "</div>";
+        document.body.appendChild(chatEl);
+        document.getElementById("chatFab").addEventListener("click", () => chatToggle(!chatOpen));
+        document.getElementById("chatClose").addEventListener("click", () => chatToggle(false));
+        document.getElementById("chatForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("chatInput");
+          const text = inp.value.trim();
+          if (!text || !chatCode) return;
+          inp.value = "";
+          fetch(`${DB_URL}/rooms/${chatCode}/chat.json`, {
+            method: "POST",
+            body: JSON.stringify({ w: chatMe, m: text.slice(0, 200), t: Date.now() })
+          }).catch(() => { statusBarEl.textContent = "⚠️ No se pudo enviar el mensaje."; });
+        });
+      }
+
+      function chatToggle(open) {
+        chatOpen = open;
+        document.getElementById("chatPanel").hidden = !open;
+        if (open) {
+          chatUnread = 0;
+          chatBadge();
+          const list = document.getElementById("chatList");
+          list.scrollTop = list.scrollHeight;
+          document.getElementById("chatInput").focus();
+        }
+      }
+
+      function chatBadge() {
+        const b = document.getElementById("chatBadge");
+        b.hidden = chatUnread === 0;
+        b.textContent = String(chatUnread);
+      }
+
+      function chatRender(store, first) {
+        const list = document.getElementById("chatList");
+        const items = Object.keys(store || {}).sort().map((k) => ({ k, v: store[k] })).filter((x) => x.v && typeof x.v.m === "string");
+        list.textContent = "";
+        let fresh = 0;
+        items.forEach(({ k, v }) => {
+          const mine = v.w === chatMe;
+          const row = mk("div", "chat-msg" + (mine ? " mine" : ""));
+          row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.w === "mesa" ? "Mesa" : "App")));
+          row.appendChild(mk("span", "chat-text", v.m));
+          list.appendChild(row);
+          if (!chatSeen[k]) {
+            chatSeen[k] = true;
+            if (!mine && !first) fresh++;
+          }
+        });
+        list.scrollTop = list.scrollHeight;
+        if (fresh && !chatOpen) {
+          chatUnread += fresh;
+          chatBadge();
+        }
+        if (fresh && navigator.vibrate) navigator.vibrate([60, 40, 60]);
+      }
+
+      function syncChat() {
+        const want = VIEWER ? roomParam.toUpperCase() : liveCode;
+        if (want === chatCode) return;
+        if (chatEs) { chatEs.close(); chatEs = null; }
+        chatCode = want;
+        chatSeen = {};
+        chatUnread = 0;
+        if (!want) {
+          if (chatEl) { chatToggle(false); chatEl.hidden = true; }
+          return;
+        }
+        chatBuild();
+        chatEl.hidden = false;
+        chatBadge();
+        let first = true;
+        chatEs = streamRoom("chat", (val) => {
+          chatRender(val, first);
+          first = false;
+        }, () => {}, want);
       }
 
       function startViewer() {
