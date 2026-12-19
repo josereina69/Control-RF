@@ -1,4 +1,4 @@
-const CACHE = "control-rf-v25";
+const CACHE = "control-rf-v28";
 const FILES = ["./", "./index.html", "./qrcode.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
