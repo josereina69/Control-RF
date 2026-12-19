@@ -984,6 +984,10 @@
     .chat-msg{max-width:85%;align-self:flex-start;background:var(--accent-soft);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;word-break:break-word}
     .chat-msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
     .chat-who{font-size:.65rem;opacity:.7;text-transform:uppercase;font-weight:700}
+    .chat-time{font-size:.62rem;opacity:.7;align-self:flex-end;margin-top:2px}
+    #chatMic{font-size:1.2rem;padding:4px 10px}
+    #chatMic.recording{background:var(--danger);animation:recpulse 1s infinite}
+    @keyframes recpulse{50%{opacity:.5}}
     .chat-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border)}
     .chat-form input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem}
     .photo-viewer{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
@@ -1541,12 +1545,53 @@
           '<div class="chat-panel" id="chatPanel" hidden>' +
           '<div class="chat-head"><strong>💬</strong><input type="text" id="chatName" maxlength="20" placeholder="' + (VIEWER ? "Tu nombre (Mesa)" : "Tu nombre (Escenario)") + '" autocomplete="off" /><button type="button" class="mini-btn" id="chatClose">✕</button></div>' +
           '<div class="chat-list" id="chatList"></div>' +
-          '<form class="chat-form" id="chatForm"><input type="text" id="chatInput" maxlength="200" placeholder="Mensaje…" autocomplete="off" /><button type="submit" class="btn-primary">Enviar</button></form>' +
+          '<form class="chat-form" id="chatForm"><button type="button" class="mini-btn" id="chatMic" title="Nota de voz" aria-label="Nota de voz">🎤</button><input type="text" id="chatInput" maxlength="200" placeholder="Mensaje…" autocomplete="off" /><button type="submit" class="btn-primary">Enviar</button></form>' +
           "</div>";
         document.body.appendChild(chatEl);
         document.getElementById("chatFab").addEventListener("click", () => chatToggle(!chatOpen));
         document.getElementById("chatClose").addEventListener("click", () => chatToggle(false));
         const nameInp = document.getElementById("chatName");
+        const micBtn = document.getElementById("chatMic");
+        let rec = null, recChunks = [], recTimer = null;
+        function sendChat(payload) {
+          return fetch(`${DB_URL}/rooms/${chatCode}/chat.json`, {
+            method: "POST",
+            body: JSON.stringify(Object.assign({ w: chatMe, n: document.getElementById("chatName").value.trim().slice(0, 20), m: "", t: Date.now() }, payload))
+          }).catch(() => { statusBarEl.textContent = "⚠️ No se pudo enviar el mensaje."; });
+        }
+        function stopRec() {
+          if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+          if (rec && rec.state !== "inactive") rec.stop();
+        }
+        micBtn.addEventListener("click", async () => {
+          if (rec && rec.state === "recording") { stopRec(); return; }
+          if (!chatCode || !navigator.mediaDevices || !window.MediaRecorder) {
+            statusBarEl.textContent = "⚠️ Este dispositivo no permite grabar audio.";
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            rec = new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+            recChunks = [];
+            rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+            rec.onstop = () => {
+              stream.getTracks().forEach((t) => t.stop());
+              micBtn.classList.remove("recording");
+              micBtn.textContent = "🎤";
+              const blob = new Blob(recChunks, { type: rec.mimeType || "audio/webm" });
+              if (!blob.size) return;
+              const fr = new FileReader();
+              fr.onload = () => { if (typeof fr.result === "string" && fr.result.length < 200000) sendChat({ a: fr.result }); };
+              fr.readAsDataURL(blob);
+            };
+            rec.start();
+            micBtn.classList.add("recording");
+            micBtn.textContent = "⏹️";
+            recTimer = setTimeout(stopRec, 20000);
+          } catch (err) {
+            statusBarEl.textContent = "⚠️ No se pudo acceder al micrófono.";
+          }
+        });
         nameInp.value = window.localStorage.getItem("control_rf_chatname") || "";
         nameInp.addEventListener("input", () => window.localStorage.setItem("control_rf_chatname", nameInp.value.trim()));
         document.getElementById("chatForm").addEventListener("submit", (e) => {
@@ -1555,10 +1600,7 @@
           const text = inp.value.trim();
           if (!text || !chatCode) return;
           inp.value = "";
-          fetch(`${DB_URL}/rooms/${chatCode}/chat.json`, {
-            method: "POST",
-            body: JSON.stringify({ w: chatMe, n: document.getElementById("chatName").value.trim().slice(0, 20), m: text.slice(0, 200), t: Date.now() })
-          }).catch(() => { statusBarEl.textContent = "⚠️ No se pudo enviar el mensaje."; });
+          sendChat({ m: text.slice(0, 200) });
         });
       }
 
@@ -1589,7 +1631,19 @@
           const mine = v.w === chatMe;
           const row = mk("div", "chat-msg" + (mine ? " mine" : ""));
           row.appendChild(mk("span", "chat-who", mine ? "Yo" : (v.n || (v.w === "mesa" ? "Mesa" : "Escenario"))));
-          row.appendChild(mk("span", "chat-text", v.m));
+          if (v.m) row.appendChild(mk("span", "chat-text", v.m));
+          if (typeof v.a === "string" && v.a.indexOf("data:audio") === 0) {
+            const au = document.createElement("audio");
+            au.controls = true;
+            au.preload = "none";
+            au.src = v.a;
+            au.style.cssText = "max-width:100%;height:34px;margin-top:2px";
+            row.appendChild(au);
+          }
+          if (v.t) {
+            const d = new Date(v.t);
+            row.appendChild(mk("span", "chat-time", String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")));
+          }
           list.appendChild(row);
           if (!chatSeen[k]) {
             chatSeen[k] = true;
