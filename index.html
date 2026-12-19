@@ -929,6 +929,11 @@
     .photo-wrap{flex:0 0 auto;display:inline-flex}
     .photo-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#3a4350);background:#222a33 center/cover no-repeat;color:inherit;font-size:18px;padding:0;cursor:pointer;touch-action:manipulation}
     .photo-btn:disabled{opacity:.6}
+    .quickbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+    .quickbar .menu-toggle{margin-top:0}
+    .quickbar button:not(.menu-toggle){min-width:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:1.05rem}
+    .quickbar button.on{border-color:var(--accent);background:var(--accent-soft)}
+    body.viewer .quickbar > :not(.menu-toggle):not(#viewBtn):not(#themeBtn){display:none !important}
     .menu-toggle{margin-top:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;cursor:pointer}
     .controls[hidden]{display:none !important}
     body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
@@ -988,7 +993,16 @@
       <div class="brand">
         <h1 id="mainTitle">Control RF</h1>
         <p id="subTitle">0 con datos de 8 · Guardado automático</p>
-        <button type="button" id="menuBtn" class="menu-toggle" aria-expanded="false">☰ Menú ▾</button>
+        <div class="quickbar">
+          <button type="button" id="menuBtn" class="menu-toggle" aria-expanded="false">☰ Menú ▾</button>
+          <button type="button" id="newEventBtn" title="Nuevo evento" aria-label="Nuevo evento">➕</button>
+          <button type="button" id="quickSaveBtn" title="Guardar evento" aria-label="Guardar evento">💾</button>
+          <button type="button" id="eventsBtn" title="Cargar evento" aria-label="Cargar evento">📁</button>
+          <button type="button" id="viewBtn" title="Vista compacta" aria-label="Vista compacta">🔍</button>
+          <button type="button" id="lockBtn" class="btn-lock" title="Bloquear / desbloquear" aria-label="Bloquear">🔓</button>
+          <button type="button" id="liveBtn" title="Directo (compartir en vivo)" aria-label="Directo">🔴</button>
+          <button type="button" id="themeBtn" aria-label="Modo día / noche">☀️</button>
+        </div>
       </div>
 
       <div class="controls" id="controlsBox" hidden>
@@ -1007,16 +1021,10 @@
 
         <button type="button" id="copyBtn" class="btn-primary">📋 Copiar resumen</button>
         <button type="button" id="shareBtn">📤 Compartir</button>
-        <button type="button" id="liveBtn">📡 Directo</button>
         <button type="button" id="undoBtn" disabled>↩️ Deshacer</button>
-        <button type="button" id="newEventBtn">➕ Nuevo</button>
-        <button type="button" id="quickSaveBtn">💾 Guardar</button>
-        <button type="button" id="eventsBtn">📁 Cargar</button>
         <button type="button" id="exportBtn">⬇️ Exportar</button>
         <button type="button" id="importBtn">⬆️ Importar</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden />
-        <button type="button" id="wakeBtn" class="btn-wake">🌙 Pantalla libre</button>
-        <button type="button" id="lockBtn" class="btn-lock">🔓 Desbloqueado</button>
         <button type="button" id="moreBtn" aria-expanded="false">⚙️ Opciones ▾</button>
       </div>
     </header>
@@ -1025,8 +1033,6 @@
       <button type="button" id="zoomOutBtn" class="viewer-only" aria-label="Más pequeño">🔍 −</button>
       <button type="button" id="zoomInBtn" class="viewer-only" aria-label="Más grande">🔍 +</button>
       <button type="button" id="freqBtn">📡 Frecuencias</button>
-      <button type="button" id="viewBtn">🔍 Vista compacta</button>
-      <button type="button" id="themeBtn">☀️ Modo claro</button>
       <button type="button" id="settingsBtn">⚙️ Ajustes</button>
       <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
       <button type="button" id="resetAllBtn" class="btn-danger-soft">♻️ Reset total</button>
@@ -1291,7 +1297,6 @@
       const incChBtn = document.getElementById("incChBtn");
       const chCountLabelEl = document.getElementById("chCountLabel");
       const copyBtn = document.getElementById("copyBtn");
-      const wakeBtn = document.getElementById("wakeBtn");
       const lockBtn = document.getElementById("lockBtn");
       const clearAllBtn = document.getElementById("clearAllBtn");
       const resetAllBtn = document.getElementById("resetAllBtn");
@@ -1719,7 +1724,8 @@
         document.documentElement.dataset.theme = state.theme;
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute("content", state.theme === "light" ? "#eef2f7" : "#090b10");
-        themeBtn.textContent = state.theme === "light" ? "🌙 Modo oscuro" : "☀️ Modo claro";
+        themeBtn.textContent = state.theme === "light" ? "🌙" : "☀️";
+        themeBtn.title = state.theme === "light" ? "Cambiar a modo noche" : "Cambiar a modo día";
       }
 
       function applyView() {
@@ -2157,37 +2163,23 @@
       }
 
       // Gestión de Screen Wake Lock
-      function updateWakeButtonUI() {
-        if (wakeLockSentinel && !wakeLockSentinel.released) {
-          wakeBtn.classList.add("active");
-          wakeBtn.textContent = "☀️ Pantalla ON";
-        } else {
-          wakeBtn.classList.remove("active");
-          wakeBtn.textContent = "🌙 Pantalla libre";
-        }
-      }
+      function updateWakeButtonUI() {}
 
       async function enableScreenWakeLock() {
         if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") {
           keepScreenAwake = false;
-          statusBarEl.textContent = "Este navegador no admite mantener la pantalla encendida.";
-          updateWakeButtonUI();
           return;
         }
 
         try {
           wakeLockSentinel = await navigator.wakeLock.request("screen");
           keepScreenAwake = true;
-          statusBarEl.textContent = "Pantalla activa mientras la pestaña esté visible.";
           wakeLockSentinel.addEventListener("release", () => {
             wakeLockSentinel = null;
-            updateWakeButtonUI();
           });
         } catch (err) {
-          keepScreenAwake = false;
-          statusBarEl.textContent = "No se ha podido activar el bloqueo de apagado de pantalla.";
+          keepScreenAwake = true;
         }
-        updateWakeButtonUI();
       }
 
       async function disableScreenWakeLock() {
@@ -2398,7 +2390,8 @@
         appEl.classList.toggle("locked-ui", locked);
         lockBannerEl.classList.toggle("show", locked);
         lockBtn.classList.toggle("locked", locked);
-        lockBtn.textContent = locked ? "🔒 Bloqueado" : "🔓 Desbloqueado";
+        lockBtn.textContent = locked ? "🔒" : "🔓";
+        lockBtn.setAttribute("aria-label", locked ? "Desbloquear" : "Bloquear");
 
         modeSelectEl.disabled = locked;
         decChBtn.disabled = locked || state.count <= MIN_CHANNELS;
@@ -3136,12 +3129,10 @@
         }
       });
 
-      wakeBtn.addEventListener("click", () => {
-        if (wakeLockSentinel && !wakeLockSentinel.released) {
-          disableScreenWakeLock();
-        } else {
-          enableScreenWakeLock();
-        }
+      // Pantalla siempre encendida: se activa al abrir y se reintenta con el primer toque
+      enableScreenWakeLock();
+      document.addEventListener("pointerdown", () => {
+        if (!wakeLockSentinel || wakeLockSentinel.released) enableScreenWakeLock();
       });
 
       function toggleLockState() {
