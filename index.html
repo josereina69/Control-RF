@@ -561,6 +561,11 @@
       font-weight: 700;
     }
 
+    .chip-toggle { border-style: dashed; }
+    .chip-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); max-height: 260px; overflow-y: auto; }
+    .chip-group-title { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    body.viewer .chip-toggle, body.viewer .chip-panel { display: none; }
+
     .chip.active {
       background: var(--accent-soft);
       border-color: var(--accent);
@@ -1122,13 +1127,16 @@
         { name: "Blanco", hex: "#f8fafc" }
       ];
 
-      const QUICK_CHIPS = [
-        "Gafas",
-        "Oreja Izq",
-        "Oreja Der",
-        "Pelo largo",
-        "Habla flojo"
+      const CHIP_GROUPS = [
+        ["Básico", ["Gafas", "Oreja Izq", "Oreja Der", "Pelo largo", "Habla flojo", "Habla fuerte"]],
+        ["Pelo", ["Calvo", "Pelo corto", "Pelo rubio", "Pelo moreno", "Pelo castaño", "Pelo pelirrojo", "Canoso", "Pelo rizado", "Pelo liso", "Coleta", "Moño", "Trenzas", "Cresta", "Pelo teñido"]],
+        ["Cara", ["Barba", "Barba larga", "Bigote", "Perilla", "Gorra", "Sombrero", "Gorro", "Pañuelo", "Maquillaje", "Pendientes", "Piercing"]],
+        ["Complexión", ["Alto", "Bajo", "Gordo", "Delgado", "Fuerte", "Mediana edad", "Joven", "Mayor", "Niño/a"]],
+        ["Ropa", ["Traje", "Chaqueta", "Camiseta negra", "Camiseta blanca", "Camisa", "Vestido", "Falda", "Pantalón claro", "Pantalón oscuro", "Uniforme", "Bata", "Ropa roja", "Ropa azul", "Ropa verde", "Ropa amarilla", "Corbata", "Pajarita"]],
+        ["Otros", ["Zurdo", "Tímido", "Se mueve mucho", "Baila", "Toca instrumento", "Presentador/a", "Invitado/a", "Camina por el público", "Ojo con acoples"]]
       ];
+      const QUICK_CHIPS = CHIP_GROUPS.reduce((a, g) => a.concat(g[1]), []);
+      const chipsOpen = new WeakSet();
 
       function modeBaseType(mode) {
         if (mode === "all_mano") return "Mano";
@@ -2759,7 +2767,7 @@
           const chipsWrap = document.createElement("div");
           chipsWrap.className = "chips";
 
-          QUICK_CHIPS.forEach((chipName) => {
+          const makeChip = (chipName) => {
             const isActive = ch.chips.includes(chipName);
             const chipBtn = document.createElement("button");
             chipBtn.type = "button";
@@ -2776,10 +2784,39 @@
               renderHeaderAndLock();
               renderCards();
             });
-            chipsWrap.appendChild(chipBtn);
-          });
+            return chipBtn;
+          };
 
+          const isOpen = chipsOpen.has(ch);
+          ch.chips.forEach((c) => chipsWrap.appendChild(makeChip(c)));
+          if (!VIEWER) {
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "chip chip-toggle";
+            toggle.textContent = isOpen ? "Descripción ▴" : "＋ Descripción ▾";
+            toggle.addEventListener("click", () => {
+              if (chipsOpen.has(ch)) chipsOpen.delete(ch); else chipsOpen.add(ch);
+              renderCards();
+            });
+            chipsWrap.appendChild(toggle);
+          }
           card.appendChild(chipsWrap);
+
+          if (!VIEWER && isOpen) {
+            const panel = document.createElement("div");
+            panel.className = "chip-panel";
+            CHIP_GROUPS.forEach(([title, list]) => {
+              const g = document.createElement("div");
+              g.className = "chip-group-title";
+              g.textContent = title;
+              panel.appendChild(g);
+              const row = document.createElement("div");
+              row.className = "chips";
+              list.filter((n) => !ch.chips.includes(n)).forEach((n) => row.appendChild(makeChip(n)));
+              panel.appendChild(row);
+            });
+            card.appendChild(panel);
+          }
 
           // Fila inferior: Pila + Liberar
           const bottomRow = document.createElement("div");
