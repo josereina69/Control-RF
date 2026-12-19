@@ -933,7 +933,11 @@
     .quickbar .menu-toggle{margin-top:0}
     .quickbar button:not(.menu-toggle){min-width:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:1.05rem}
     .quickbar button.on{border-color:var(--accent);background:var(--accent-soft)}
-    body.viewer .quickbar > :not(.menu-toggle):not(#viewBtn):not(#themeBtn){display:none !important}
+    body.viewer .quickbar > :not(.menu-toggle):not(#viewBtn):not(#themeBtn):not(.viewer-only){display:none !important}
+    header{position:relative}
+    .controls#controlsBox{position:absolute;top:100%;left:0;right:0;z-index:60;width:auto;margin-top:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 12px 28px rgba(0,0,0,.55);max-height:75vh;overflow-y:auto}
+    .controls#controlsBox .toolbar{width:100%}
+    body.viewer .controls#controlsBox .toolbar{display:none !important}
     .menu-toggle{margin-top:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;cursor:pointer}
     .controls[hidden]{display:none !important}
     body.viewer .controls > :not(#copyBtn):not(#shareBtn){display:none !important}
@@ -999,6 +1003,8 @@
           <button type="button" id="quickSaveBtn" title="Guardar evento" aria-label="Guardar evento">💾</button>
           <button type="button" id="eventsBtn" title="Cargar evento" aria-label="Cargar evento">📁</button>
           <button type="button" id="viewBtn" title="Vista compacta" aria-label="Vista compacta">🔍</button>
+          <button type="button" id="zoomOutBtn" class="viewer-only" title="Más pequeño" aria-label="Más pequeño">➖</button>
+          <button type="button" id="zoomInBtn" class="viewer-only" title="Más grande" aria-label="Más grande">➕</button>
           <button type="button" id="lockBtn" class="btn-lock" title="Bloquear / desbloquear" aria-label="Bloquear">🔓</button>
           <button type="button" id="liveBtn" title="Directo (compartir en vivo)" aria-label="Directo">🔴</button>
           <button type="button" id="themeBtn" aria-label="Modo día / noche">☀️</button>
@@ -1026,17 +1032,14 @@
         <button type="button" id="importBtn">⬆️ Importar</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden />
         <button type="button" id="moreBtn" aria-expanded="false">⚙️ Opciones ▾</button>
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
+          <button type="button" id="freqBtn">📡 Frecuencias</button>
+          <button type="button" id="settingsBtn">⚙️ Ajustes</button>
+          <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
+          <button type="button" id="resetAllBtn" class="btn-danger-soft">♻️ Reset total</button>
+        </div>
       </div>
     </header>
-
-    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Herramientas" hidden>
-      <button type="button" id="zoomOutBtn" class="viewer-only" aria-label="Más pequeño">🔍 −</button>
-      <button type="button" id="zoomInBtn" class="viewer-only" aria-label="Más grande">🔍 +</button>
-      <button type="button" id="freqBtn">📡 Frecuencias</button>
-      <button type="button" id="settingsBtn">⚙️ Ajustes</button>
-      <button type="button" id="clearAllBtn" class="btn-danger-soft">🗑️ Limpiar todo</button>
-      <button type="button" id="resetAllBtn" class="btn-danger-soft">♻️ Reset total</button>
-    </div>
 
     <div class="lock-banner" id="lockBanner" role="status" aria-live="polite">
       <span>🔒 Candado activado: edición y controles bloqueados para evitar toques accidentales.</span>
@@ -3095,6 +3098,9 @@
         try { window.localStorage.setItem("control_rf_menu", open ? "1" : "0"); } catch (err) { /* ignorar */ }
       };
       menuBtn.addEventListener("click", () => setMenu(controlsBox.hidden));
+      document.addEventListener("pointerdown", (e) => {
+        if (!controlsBox.hidden && !controlsBox.contains(e.target) && !e.target.closest(".quickbar") && !e.target.closest(".modal, .tool-modal")) setMenu(false);
+      });
       setMenu(window.localStorage.getItem("control_rf_menu") === "1");
       shareBtn.addEventListener("click", handleShare);
       document.getElementById("quickSaveBtn").addEventListener("click", () => {
